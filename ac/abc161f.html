@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="ja">
+
+<!DOCTYPE html>
+<html lang="ja">
+
+<head>
+ <!-- 基本CSS-->
+  <link rel = "stylesheet" href = "../css/novelcss.css">
+
+  <!-- Prism.js -->
+  <link rel="stylesheet"
+  href="https://cdn.jsdelivr.net/npm/prismjs/themes/prism.css">
+  <script defer
+  src="https://cdn.jsdelivr.net/npm/prismjs/prism.js"></script>
+  <script defer
+  src="https://cdn.jsdelivr.net/npm/prismjs/components/prism-python.min.js"></script>
+
+  <!-- MathJax -->
+  <script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js"></script>
+
+  <meta charset="UTF-8">
+  <title>QLTのサイト</title>
+  <meta name="description" content="なんかまあ、書いてみますか">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+</head>
+
+<header>
+  <h1><a href = "../">QLTの勉強ノート</a></h1>
+  <nav>
+    <ul>
+      Atcoderの解説&nbsp;
+      <a href="../yc/">yukicoderの解説</a> &nbsp;
+      <a href="../others/">その他のお勉強</a> &nbsp;
+    </ul>
+  </nav>
+</header>
+
+<body>
+<div class = "main">
+<h1>ABC161F Division or Subtraction</h1>
+問題文は<a href="https://atcoder.jp/contests/abc161/tasks/abc161_f">こちら</a>から。<br>
+割る、もしくは引くの操作で1になるような数を数え上げる問題。<br>
+<br>
+問題文の条件は一見ややこしいが、条件を分けて整理してみると単純になる。<br>
+まず、\(K\)が\(N\)で割り切れない場合、\(N - K\)の操作を何度繰り返しても\(N\)は\(K\)の倍数にならないので、結局\(N\)を\(K\)で割った余りが\(1\)なら上手く行く。<br>
+これは\(K\)が\(N - 1\)の約数であり、かつ\(N\)の約数ではないことと、その\(K\)が問題文で言われている条件を満たすことが同値であることを表している。<br>
+\(N-1\)の約数と\(N\)の約数で共通のものは明らかに1しかないので、1を除く\(N - 1\)の約数の個数がこの部分の答えになる。<br>
+<br>
+では\(N\)が\(K\)で割り切れる場合だが、これも愚直にやればわかる。<br>
+つまり、\(N\)の各約数で\(N\)が割れなくなるまで割り、その後\(N - 1\)がその\(K\)で割れるか確かめればよい。愚直に確かめたって約数1つあたり\(\log_{}{N}\)回程度の計算で終わるので、まあ余裕だろう。<br>
+これを試して上手く行った数が、答えの残りである。<br>
+<br>
+後は上の2つともを実行するコードを書けばよい。<br>
+\(d(N)\)で\(N\)の正の約数の個数を表すとすると、時間計算量は\(O(d(N - 1) + d(N)\log_{}{N}\)程度で押さえられ、後述の通りだがこれは充分に高速である。<br>
+実装例は以下の通り。<br>
+<pre><code class="language-python">
+def dividers_pick(n):
+    res = []
+    for i in range(1, n + 1):
+        if i ** 2 > n:
+            break
+        elif i ** 2 == n:
+            res.append(i)
+        else:
+            if n % i == 0:
+                res.append(i)
+                res.append(n // i)
+    return res
+
+N = int(input())
+
+answer = len(dividers_pick(N - 1)) - 1
+for i in dividers_pick(N):
+    if i == 1:
+        continue
+    X = N
+    while X % i == 0:
+        X //= i
+    if (X - 1) % i == 0:
+        answer += 1
+print(answer)
+</code></pre>
+実装時は直観的に約数の個数なんてそんな多くないだろうと思って通した。<br>
+約数の個数\(d(N)\)の妥当な見積もり方としては、高度合成数という概念があるらしい。<br>
+詳しい定義は各所を参照すると良いが、今回であれば例えば\(2^6 \times 3^5 \times 5^4 \times 7^3 times 11^2 times 13^1(> 10^12)\)以下の数が持つ約数の個数が\(7! = 5040\)個以下であることが分かるので、充分に高速であることが保証できたことになる。<br>
+高度合成数、証明理解せずに使っているのが何とも気持ち悪いので、いつかちゃんと証明を追いたい。<br>
+<a href="index.html">問題一覧へ</a>
+</div>
+</body>
+
+<footer>
+  <small>
+  このWebサイトの文章はCC-BY 4.0ライセンスのもとで公開されています。<br>
+  ただし、数式の表示についてはMathJax(Apache License 2.0)を利用しており、<br>
+  コード部の表示はPrism.js(MIT License)を利用しております。
+  </small>
+</footer>
