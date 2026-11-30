@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="ja">
+
+<!DOCTYPE html>
+<html lang="ja">
+
+<head>
+ <!-- 基本CSS-->
+  <link rel = "stylesheet" href = "../css/novelcss.css">
+
+  <!-- Prism.js -->
+  <link rel="stylesheet"
+  href="https://cdn.jsdelivr.net/npm/prismjs/themes/prism.css">
+  <script defer
+  src="https://cdn.jsdelivr.net/npm/prismjs/prism.js"></script>
+  <script defer
+  src="https://cdn.jsdelivr.net/npm/prismjs/components/prism-python.min.js"></script>
+
+  <!-- MathJax -->
+  <script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js"></script>
+
+  <meta charset="UTF-8">
+  <title>QLTのサイト</title>
+  <meta name="description" content="なんかまあ、書いてみますか">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+</head>
+
+<header>
+  <h1><a href = "../">QLTの勉強ノート</a></h1>
+  <nav>
+    <ul>
+      Atcoderの解説&nbsp;
+      <a href="../yc/">yukicoderの解説</a> &nbsp;
+      <a href="../others/">その他のお勉強</a> &nbsp;
+    </ul>
+  </nav>
+</header>
+
+<body>
+<div class = "main">
+<h1>ABC486D Monsters</h1>
+問題文は<a href="https://atcoder.jp/contests/abc486/tasks/abc486_d">こちら</a>から。<br>
+ラスボスをギリ倒せるように効率よくモンスターを倒す問題。<br>
+<br>
+直前の状況のみが直後の状況に影響するタイプの問題だなあと思うと、おのずと動的計画法が思いつく。<br>
+つまり、「その前までどの順序で敵を倒してきたか」は本質でなく、「その敵に辿り着くまでに消費したHPと、それによって到達したレベル」が重要で、さらにその中でもHPの消費が最低であるものだけを使うから、よりルートを握りつぶせる。<br>
+レベルの幅はかなりあるが、敵の数は少ないので、それほど多くの状態数を管理しなくて済む（高橋君は最大でもレベルN+1にしかならない）。<br>
+よって、各\(i=1,2,...,N-1\)の敵に対して、\(X=1,2,...,N\)に対し「敵\(i\)にレベル\(X\)で辿り着くための最小のHP消費量」を管理して遷移を考えれば、充分に素早く問題を解くことができる。<br>
+遷移そのものは<br>
+・敵\(i\)にレベル\(X\)で辿り着くためのHP消費量の最小値は、敵\(i-1\)にレベル\(X-1\)で辿り着くためのHP消費量に\(P_{i-1}\)を加えた値か、敵\(i-1\)にレベル\(X\)で辿り着くためのHP消費量のうち、少ない方になる。<br>
+と考えればよい（そこまで辿り着けない場合などは別に上手いこと管理する）。<br>
+時間計算量は\(O(N^2)\)程度で抑えられ、この制約下なら充分に高速である。<br>
+実装例は以下の通り（なぜかdict型で管理しているが、別に長さNの配列をN個用意すればいいのでそうすればよかった。以下の実装でも通ることは通る）。<br>
+<pre><code class="language-python">
+N = int(input())
+L = []
+P = []
+for _ in range(N):
+    l, p = list(map(int,input().split()))
+    L.append(l)
+    P.append(p)
+
+dp = [ dict() for _ in range(N)]
+dp[0][1] = 0
+
+for i in range(N - 1):
+    for takahashi_level, now_hp in dp[i].items():
+        if takahashi_level >= L[i]:
+            if takahashi_level + 1 in dp[i + 1]:
+                dp[i + 1][takahashi_level + 1] = min(dp[i + 1][takahashi_level + 1], now_hp + P[i])
+            else:
+                dp[i + 1][takahashi_level + 1] = now_hp + P[i]
+        if takahashi_level in dp[i + 1]:
+            dp[i + 1][takahashi_level] = min(dp[i + 1][takahashi_level], now_hp)
+        else:
+            dp[i + 1][takahashi_level] = now_hp
+
+INF = 10 ** 20
+answer = INF
+for takahashi_level, now_hp in dp[-1].items():
+    if takahashi_level >= L[-1]:
+        answer = min(answer, now_hp + P[-1])
+
+if answer == INF:
+    print(-1)
+else:
+    print(answer)
+</code></pre>
+DPだなあと思ったけれど、なんでDPだと思ったのかは言語化しておく価値はあると思う。<br>
+類代を見たときに、「あの問題とはここが制約上違うからこの方向では厳しいかも」とか「ここを変えたら実質同じか」とか見えやすくなるし。<br>
+<a href="index.html">問題一覧へ</a>
+</div>
+</body>
+
+<footer>
+  <small>
+  このWebサイトの文章はCC-BY 4.0ライセンスのもとで公開されています。<br>
+  ただし、数式の表示についてはMathJax(Apache License 2.0)を利用しており、<br>
+  コード部の表示はPrism.js(MIT License)を利用しております。
+  </small>
+</footer>
