@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="ja">
+
+<head>
+ <!-- 基本CSS-->
+  <link rel = "stylesheet" href = "../css/novelcss.css">
+
+  <!-- Prism.js -->
+  <link rel="stylesheet"
+  href="https://cdn.jsdelivr.net/npm/prismjs/themes/prism.css">
+  <script defer
+  src="https://cdn.jsdelivr.net/npm/prismjs/prism.js"></script>
+  <script defer
+  src="https://cdn.jsdelivr.net/npm/prismjs/components/prism-python.min.js"></script>
+
+  <!-- MathJax -->
+  <script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js"></script>
+
+  <meta charset="UTF-8">
+  <title>QLTのサイト</title>
+  <meta name="description" content="なんかまあ、書いてみますか">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+</head>
+
+<header>
+<h1><a href = "../">QLTの勉強ノート</a></h1>
+<nav>
+<ul>
+    Atcoderの解説&nbsp;
+    <a href="../yc/">yukicoderの解説</a> &nbsp;
+    <a href="../others/">その他のお勉強</a> &nbsp;
+</ul>
+</nav>
+</header>
+
+<body>
+<div class = "main">
+<h1>ABC250D 250-like Number</h1>
+問題文は<a href="https://atcoder.jp/contests/abc250/tasks/abc250_d">こちら</a>から。<br>
+特定の形で表せる素数を列挙する問題。<br>
+<br>
+（少なくとも現代基準では）まあ別に難しいことはなくて、\(N \leqq p \times q^3 > q^3\)より、\(q\)は\(N\)の実数の3乗根より小さい値しかとらない。<br>
+よって、\(10^6\)以下の素数を全列挙して、それぞれを\(q\)としたときに条件を満たす\(p\)の個数を数えればよい。<br>
+\(N\)の値が大きくなるにつれて求める個数は単調増加し、それに合わせて時間計算量も増えるので、\(N=10^{18}\)の時の個数を素早く求められることが確認できれば良い。<br>
+そして、各\(q\)に関して条件を満たす\(p\)を愚直に列挙しても時間内に間に合うことが確認できるので、予め必要な分の素数を列挙してその後愚直に数えるので問題ない。<br>
+実装例は以下の通り。<br>
+<pre><code class="language-python">
+def elatosthenes(n):
+    is_prime = [ True for _ in range(n + 1)]
+    is_prime[0] = False
+    is_prime[1] = False
+
+    res = []
+    for i in range(2, n + 1):
+        if is_prime[i]:
+            res.append(i)
+            for j in range(2 * i, n + 1, i):
+                is_prime[j] = False
+    return res
+
+N = int(input())
+
+answer = 0
+primes = elatosthenes(10 ** 6)
+for q in primes:
+    if q ** 3 > N:
+        break
+    for p in primes:
+        if p >= q or p * q ** 3 > N:
+            break
+        answer += 1
+print(answer)
+</code></pre>
+一方で通ったから通りました、ではなくて、ちゃんと計算式で見積もることも必要ではある。<br>
+今回はそんな厳密な見積もりはしてないが、素数の3乗が多分急激にでかくなっていく＝そんな無駄な計算をいっぱいしない？ ぐらいの直観を以てごり押した。あまりよくない気もする。
+<br>
+<br>
+<a href="index.html">問題一覧へ</a>
+</div>
+</body>
+
+<footer>
+  <small>
+  このWebサイトの文章はCC-BY 4.0ライセンスのもとで公開されています。<br>
+  ただし、数式の表示についてはMathJax(Apache License 2.0)を利用しており、<br>
+  コード部の表示はPrism.js(MIT License)を利用しております。
+  </small>
+</footer>
