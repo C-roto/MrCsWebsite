@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="ja">
+
+<head>
+ <!-- 基本CSS-->
+  <link rel = "stylesheet" href = "../css/novelcss.css">
+
+  <!-- Prism.js -->
+  <link rel="stylesheet"
+  href="https://cdn.jsdelivr.net/npm/prismjs/themes/prism.css">
+  <script defer
+  src="https://cdn.jsdelivr.net/npm/prismjs/prism.js"></script>
+  <script defer
+  src="https://cdn.jsdelivr.net/npm/prismjs/components/prism-python.min.js"></script>
+
+  <!-- MathJax -->
+  <script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js"></script>
+
+  <meta charset="UTF-8">
+  <title>QLTのサイト</title>
+  <meta name="description" content="なんかまあ、書いてみますか">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+</head>
+
+<header>
+<h1><a href = "../">QLTの勉強ノート</a></h1>
+<nav>
+<ul>
+    Atcoderの解説&nbsp;
+    <a href="../yc/">yukicoderの解説</a> &nbsp;
+    <a href="../others/">その他のお勉強</a> &nbsp;
+</ul>
+</nav>
+</header>
+
+<body>
+<div class = "main">
+<h1>ABC486E Increasing Walk</h1>
+問題文は<a href="https://atcoder.jp/contests/abc486/tasks/abc486_e">こちら</a>から。<br>
+単調増加路であってその合計コストが最大になるもののコストを答える問題。<br>
+<br>
+結果的にこれでうまくいったという例から書いていく。<br>
+まず、各頂点について「頂点iに到達するためのコスト\(C_i\)」を管理し、それとは別に、頂点別に「今見ている重さの辺に関する、頂点iの暫定コスト\(D_i\)」という値を管理する。<br>
+①最初にすべての頂点\(i=1,2,...,N\)について、\(C_i\)と\(D_i\)をすべて0に設定する。<br>
+②未探索でコスト最小の辺をすべて取り出し、同時に以下の操作を行う。<br>
+→辺(u, v)に関して、そのコストを\(c\)と書くとき、\(D_u\)と\(C_v + c\)を比べて大きい方を新しく\(D_u\)に設定する。また、\(D_v\)と\(C_u + c\)を比べて大きい方を新しく\(D_v\)に設定する。<br>
+③今見た辺をすべて探索済みにして、すべての\(i\)について、\(C_i\)と\(D_i\)を比べ、大きい方を\(C_i\)に設定する。その後すべての\(i\)について\(D_i = 0\)とする。<br>
+④すべての辺が探索済みになるまで②～③を繰り返す<br>
+⑤すべての\(i\)について\(C_i\)をみて、その中で最大のものが答え。<br>
+<br>
+この方法が正当である理由（厳密な証明ではない）は、辺のコストを狭義単調増加になるように見ていることで、ゴールから帰納的に遡って見ると分かる。<br>
+最終的に答えになる歩道（のうち1つ）をピックアップしてみると、その歩道の中で最大のコストを持つものの直前までコスト合計が最大になるように移動した後、その歩道の中で最大のコストを持つ辺を通って最終的な頂点に到達しているはずである。<br>
+歩道内の各辺のコストは狭義単調増加なので、最大コストの辺より小さい辺について、それらを辿って各頂点に行くための最大コストさえ出せていれば、最終的な答えも正しく求まるはずである。<br>
+このやり方は、辺のコストを狭義単調増加になるように見ていくことで、各辺について可能な限り一斉に最大値の更新を行うため、効率は良い。<br>
+具体的には各辺についてソートを行った上で、ちょうど1度ずつ\(u→v\)の向きの更新と、\(v→u\)の向きの更新の2回を行い、最終的に頂点全てをちょうど1回ずつ見ることになるので、1回あたり時間計算量は\(O(N + M\log_{}{M})\)程度で抑えることができ、全テストケースにおける\(N,M\)の総和の上限が\(2 \times 10^5\)と与えられているので、この制約下においては充分に高速だろう。<br>
+\(D_i\)の分の更新を\(C_i\)の分に更新させるのを毎回全頂点に対して行うのは大変なので、例えば連想配列などで限られた分だけを保持しておけばよい。<br>
+実装例は以下の通り。<br>
+<pre><code class="language-python">
+T = int(input())
+
+for _ in range(T):
+    # 入力を受け取る
+    N, M = list(map(int,input().split()))
+    Edges = []
+    Vertexs = [ 0 for _ in range(N)]
+    for __ in range(M):
+        u, v, c = list(map(int,input().split()))
+        u -= 1
+        v -= 1
+        Edges.append((u, v, c))
+    # 大きさの降順にソート(末尾から順に取り出したいため)
+    Edges.sort(key = lambda x: -x[2])
+    now_cost = 0
+    tmp = dict()
+    while Edges:
+        u, v, c = Edges.pop()
+        # コストが変わったら暫定値を反映させる
+        if now_cost != c:
+            for ke, va in tmp.items():
+                Vertexs[ke] = max(Vertexs[ke], va)
+            now_cost = c
+            tmp = dict()
+
+        # 今頂点にストックされている値に辺のコストを足して暫定値を出す
+        if u in tmp:
+            tmp[u] = max(tmp[u], Vertexs[v] + c)
+        else:
+            tmp[u] = Vertexs[v] + c
+
+        if v in tmp:
+            tmp[v] = max(tmp[v], Vertexs[u] + c)
+        else:
+            tmp[v] = Vertexs[u] + c
+
+    # 暫定コストを算出する
+    for ke, va in tmp.items():
+        Vertexs[ke] = max(Vertexs[ke], va)
+    answer = 0
+    # 各頂点の最終コストのうち高いものを出す
+    for i in range(N):
+        answer = max(answer, Vertexs[i])
+    print(answer)
+</code></pre>
+この回答に至るまでに割と色んな試行錯誤をした。<br>
+まず、愚直にやるなら各辺に対してバックトラックをするとかが思いつく。ただこれは入力例1程度のサイズならまだ何とかなるが、制約下においてはさして強い作為がなくても普通に2秒に間に合わない例なんていくらでも作れてしまう。<br>
+辺の大きさごとに最大全域木の要領や最小全域木の要領で辺を追加していく方法も考えたが、これも後からよりよい例が出てくる可能性があり、悪意のあるケースで撃墜できてしまう。<br>
+これらの原因を考えると、「無向辺であること」を適当に扱いすぎているなあと思うようになった。例えば入力例1のコスト20の辺なんかは、左右どちらの向きに対しても更新に寄与しうるわけで、どっちの向きに更新を入れるかも加味する必要があるように思えた。<br>
+そのうち、辺に情報を持たせる……例えば「この辺を使ってこの頂点が歩道の終端になるように移動したときの最大コスト」みたいな情報を持たせれば行けると気付き、実際に辺に対して情報を持たせる図を書いてみて確信を得た。<br>
+最終的には、それって結局同じコストの頂点をまとめて処理した後の頂点に情報を持たせれば簡潔になるんじゃね？ と思ってそうしたという感じだ。<br>
+考えていくうちに、例えば以下の2つの例は良い撃墜例になるように思えた。<br>
+<pre><code>
+1
+2 6
+1 2 1
+1 2 2
+1 2 3
+1 2 4
+1 2 5
+2 2 6
+</code></pre>
+<br>
+<pre><code>
+1
+3 2
+1 2 5
+2 3 5
+</code></pre>
+<br>
+特に1番目の例について、今回は単純な無向グラフだとは言われていないので、多重辺や自己ループがある際に正しく処理できるかの試金石にはなりうるだろう。<br>
+<br>
+グラフの問題だが、隣接リスト表現などで直接グラフを表現しなくても見通し良く解けるのはちょっと面白い。<br>
+制約から「辺や頂点をなるべく定数回舐めることで解けるようにする」として考えてもそんなもんかも。<br>
+<br>
+<a href="index.html">問題一覧へ</a>
+</div>
+</body>
+
+<footer>
+  <small>
+  このWebサイトの文章はCC-BY 4.0ライセンスのもとで公開されています。<br>
+  ただし、数式の表示についてはMathJax(Apache License 2.0)を利用しており、<br>
+  コード部の表示はPrism.js(MIT License)を利用しております。
+  </small>
+</footer>
