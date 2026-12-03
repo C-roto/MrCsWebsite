@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="ja">
+
+<head>
+ <!-- 基本CSS-->
+  <link rel = "stylesheet" href = "../css/novelcss.css">
+
+  <!-- Prism.js -->
+  <link rel="stylesheet"
+  href="https://cdn.jsdelivr.net/npm/prismjs/themes/prism.css">
+  <script defer
+  src="https://cdn.jsdelivr.net/npm/prismjs/prism.js"></script>
+  <script defer
+  src="https://cdn.jsdelivr.net/npm/prismjs/components/prism-python.min.js"></script>
+
+  <!-- MathJax -->
+  <script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js"></script>
+
+  <meta charset="UTF-8">
+  <title>QLTのサイト</title>
+  <meta name="description" content="なんかまあ、書いてみますか">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+</head>
+
+<header>
+<h1><a href = "../">QLTの勉強ノート</a></h1>
+<nav>
+<ul>
+    Atcoderの解説&nbsp;
+    <a href="../yc/">yukicoderの解説</a> &nbsp;
+    <a href="../others/">その他のお勉強</a> &nbsp;
+</ul>
+</nav>
+</header>
+
+<body>
+<div class = "main">
+<h1>ABC153E Crested Ibis vs Monster</h1>
+問題文は<a href="https://atcoder.jp/contests/abc153/tasks/abc153_e">こちら</a>から。<br>
+効率よく魔法を使って敵を倒す問題。<br>
+<br>
+「あるHPに到達するまでに必要な最小のMP消費量を出す」という見方に立つと、各HPを頂点とし、そのHPから別のHPに遷移するためにかかる魔力消費量を重み付き辺として見て、重み付きグラフ上でHPがHの頂点からHPが0の頂点へ移動するための合計最小コストを見つける問題とみなせる。<br>
+よってDijkstra法などでそれを求めればよい……のだが、1つ落とし穴がある。<br>
+よくある、優先度付きキューから最小の要素と頂点番号を取り出し、（今の頂点への移動コストより高ければ捨てて）、拾った要素についてN個の遷移先を考えて……とやる方法だと厳しい。<br>
+この方法だと、ざっくり最大で\(HN^2\)個程度の状態を優先度付きキューの中に保持しておく必要がある(1個の頂点からN個の遷移が生まれ、その中の1つからN個の遷移が行われ……とやると各頂点に対し\(N^2\)個の状態が生まれる可能性がある)。それはつまり、それだけの回数計算が発生するわけなので、この実装方法ではTLEのリスクが高い。<br>
+どうするのが良いかというと、確定済みの頂点番号を管理する集合などを用意しておき、毎回未確定の中で最小のものを全走査して見つけるという方法が有効になる。<br>
+こうすると、時間計算量は\(O(H^2 + HN)\)程度で押さえられ、充分に高速に動作する。<br>
+実装例は以下の通り。<br>
+<pre><code class="language-python">
+H, N = list(map(int,input().split()))
+Edges = []
+for i in range(N):
+    a, b = list(map(int,input().split()))
+    Edges.append((a, b))
+
+dist = [ 10 ** 20 for _ in range(H + 1)]
+dist[H] = 0
+detected = set()
+now = H
+
+while now != -1:
+    detected.add(now)
+    c = dist[now]
+
+    for a, b in Edges:
+        if dist[max(0, now - a)] > c + b:
+            dist[max(0, now - a)] = c + b
+
+    tmp = 10 ** 20
+    next_now = -1
+    for i in range(H + 1):
+        if i not in detected and tmp > dist[i]:
+            tmp = dist[i]
+            next_now = i
+    now = next_now
+
+print(dist[0])
+</code></pre>
+公式解説を見るとお2人ともDPだと捉えて解いている(あとからDPで通してみたらそっちのが早かった)。<br>
+しかし個人的にはDijkstra法を使った遷移だと見えたので、そう解いた。<br>
+<br>
+ちなみになんやかんや言いつつheapqを使ったDijkstra法でも、適切に実装すればCodonなら通る。<br>
+まあそれではあまり納得できなかったのでもう少し考えたわけなんだけれども。<br>
+<br>
+<a href="index.html">問題一覧へ</a>
+</div>
+</body>
+
+<footer>
+  <small>
+  このWebサイトの文章はCC-BY 4.0ライセンスのもとで公開されています。<br>
+  ただし、数式の表示についてはMathJax(Apache License 2.0)を利用しており、<br>
+  コード部の表示はPrism.js(MIT License)を利用しております。
+  </small>
+</footer>
