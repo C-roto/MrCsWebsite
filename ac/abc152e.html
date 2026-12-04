@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="ja">
+
+<head>
+ <!-- 基本CSS-->
+  <link rel = "stylesheet" href = "../css/novelcss.css">
+
+  <!-- Prism.js -->
+  <link rel="stylesheet"
+  href="https://cdn.jsdelivr.net/npm/prismjs/themes/prism.css">
+  <script defer
+  src="https://cdn.jsdelivr.net/npm/prismjs/prism.js"></script>
+  <script defer
+  src="https://cdn.jsdelivr.net/npm/prismjs/components/prism-python.min.js"></script>
+
+  <!-- MathJax -->
+  <script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js"></script>
+
+  <meta charset="UTF-8">
+  <title>QLTのサイト</title>
+  <meta name="description" content="なんかまあ、書いてみますか">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+</head>
+
+<header>
+<h1><a href = "../">QLTの勉強ノート</a></h1>
+<nav>
+<ul>
+    Atcoderの解説&nbsp;
+    <a href="../yc/">yukicoderの解説</a> &nbsp;
+    <a href="../others/">その他のお勉強</a> &nbsp;
+</ul>
+</nav>
+</header>
+
+<body>
+<div class = "main">
+<h1>ABC152E Flatten</h1>
+問題文は<a href="https://atcoder.jp/contests/abc152/tasks/abc152_e">こちら</a>から。<br>
+与えられた数列に対して、同じインデックスの値同士を掛けると常に同じ値になるような別の数列を持ってきて、その総和の最小値を求める問題。
+<br>
+問題の条件だが、これは「各\(i=2,3,...,N\)に対して、\(B_i = \frac{A_1B_1}{A_i}\)」という条件と同値である。<br>
+そして各\(A_i,B_i\)は整数であるため、\(B_i\)が整数になるように\(B_1\)の値を調整すればよい。<br>
+ここで、\(A_1とA_i\)の公約数のうちの1つを\(g_i\)とすると、\(B_1\)は\(\frac{A_i}{g_i}\)の倍数である必要がある。\(B_1 + ... + B_N\)の最小化を考えると、なるべく\(B_1\)が小さくなるようにしたいので、\(g_i\)はなるべく大きくとりたい。よって、\(g_i\)の中で最大のもの、すなわち\(A_1\)と\(A_i\)の最大公約数を改めて\(g_i\)としよう。<br>
+すると、\(B_1\)の値は\(\frac{A_2}{g_2},\frac{A_3}{g_3},...,\frac{A_N}{g_N}\)の公倍数である必要があり、特にこれらの最小公倍数を\(B_1\)にすればよい。<br>
+後はこれを基に各\(B_i\)の値を算出して、すべての和を取ればよい。<br>
+<br>
+勿論求めた値はバカでかい値になるので、modを上手くとる必要があるが、これは素因数分解した値だけ取って保存しておき、計算すればそんなに大変な値にはならない。<br>
+この部分の時間計算量だが、\(O(\pi(max(A_i))\times\log_{}{max(A_i)})\)ぐらい（\(\pi(x)\)は素数係数関数で、x以下の素数の個数を表す）で、本当にザックリ見ると\(O(max(A_i))\)程度と見積もれる。<br>
+それより先の部分については、今回のmodが素数なのでフェルマーの小定理を利用した方法で乗法逆元を取ればいいだろう。この部分の時間計算量は\(O(N\log_{}{Mod})\)程度と見なせ、やっぱり小さい。<br>
+実装例は以下の通り。<br>
+<pre><code class="language-python">
+def prime_fractorize(n):
+    if n == 1:
+        return dict()
+    x = n
+    res = dict()
+    for i in range(2, n):
+        if i ** 2 > n:
+            break
+        tmp = 0
+        while x % i == 0:
+            x //= i
+            tmp += 1
+        if tmp > 0:
+            res[i] = tmp
+    if x > 1:
+        res[x] = 1
+    return res
+
+def gcd(a, b):
+    if a < b:
+        a, b = b, a
+    while b != 0:
+        a, b = b, a % b
+    return a
+
+def inverse(mod, n):
+    p = mod - 2
+    pow = n
+    res = 1
+    while p != 0:
+        if p & 1 == 1:
+            res *= pow
+            res %= mod
+        pow = pow ** 2
+        pow %= mod
+        p = p >> 1
+    return res
+
+N = int(input())
+A = list(map(int,input().split()))
+D = dict()
+Mod = 10 ** 9 + 7
+
+# 各A_iの最大公約数を求める(大きすぎるので素因数分解した形だけ)
+for i in range(1, N):
+    for p, v in prime_fractorize(A[i] // gcd(A[0], A[i])).items():
+        if p not in D:
+            D[p] = v
+        else:
+            D[p] = max(D[p], v)
+
+# B_1のmod 10^9+7を求める
+B = 1
+for p, v in D.items():
+    tmp = 1
+    for _ in range(v):
+        tmp *= p
+        tmp %= Mod
+    B *= tmp
+    B %= Mod
+
+# B_1×A_i^{-1} のmod 10^9+7を求める
+X = [B * inverse(Mod, A[i]) % Mod for i in range(N)]
+answer = B
+# 和を求めてmodと為す
+for i in range(1, N):
+    answer += A[0] * X[i]
+    answer %= Mod
+print(answer % Mod)
+</code></pre>
+時間計算量を正確に考えるのはちょっと大変かも。<br>
+<br>
+<a href="index.html">問題一覧へ</a>
+</div>
+</body>
+
+<footer>
+  <small>
+  このWebサイトの文章はCC-BY 4.0ライセンスのもとで公開されています。<br>
+  ただし、数式の表示についてはMathJax(Apache License 2.0)を利用しており、<br>
+  コード部の表示はPrism.js(MIT License)を利用しております。
+  </small>
+</footer>
