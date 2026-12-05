@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="ja">
+
+<!DOCTYPE html>
+<html lang="ja">
+
+<head>
+ <!-- 基本CSS-->
+  <link rel = "stylesheet" href = "../css/novelcss.css">
+
+  <!-- Prism.js -->
+  <link rel="stylesheet"
+  href="https://cdn.jsdelivr.net/npm/prismjs/themes/prism.css">
+  <script defer
+  src="https://cdn.jsdelivr.net/npm/prismjs/prism.js"></script>
+  <script defer
+  src="https://cdn.jsdelivr.net/npm/prismjs/components/prism-python.min.js"></script>
+
+  <!-- MathJax -->
+  <script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js"></script>
+
+  <meta charset="UTF-8">
+  <title>QLTのサイト</title>
+  <meta name="description" content="なんかまあ、書いてみますか">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+</head>
+
+<header>
+  <h1><a href = "../">QLTの勉強ノート</a></h1>
+  <nav>
+    <ul>
+      Atcoderの解説&nbsp;
+      <a href="../yc/">yukicoderの解説</a> &nbsp;
+      <a href="../others/">その他のお勉強</a> &nbsp;
+    </ul>
+  </nav>
+</header>
+
+<body>
+<div class = "main">
+<h1>ABC264E Blackout 2</h1>
+問題文は<a href="https://atcoder.jp/contests/abc264/tasks/abc264_e">こちら</a>から。<br>
+電線が破壊されてしまったあとも電気が通っている街の数を求める問題。<br>
+<br>
+クエリを前から読んで電線を破壊していくのを愚直にやるのは結構難しい。Union-Findは全部の情報を親に集約する都合上、素早く切り離すに向かないのである（大体1度は愚直にやろうとして、あまり考えずグループを分解しようとしてWAを食らいまくった経験があるのではなかろうか）。<br>
+そういうのをどうにかするデータ構造もあるらしいが、クエリが全部先に読めることを利用して、逆順に考えるというのがこういう問題ではよく見る手法になる。<br>
+つまり、1から順に壊していくのではなく、全部壊れた状態でNから順に戻していって答えを求め、最後に答えを出力すれば解けるのだ。<br>
+<br>
+ある都市に電気が通っているかどうかは、その都市を含むUnion-Find上のグループに発電所があるかないかで判断できる。<br>
+以降、そのグループの各都市に電気が通っている(あるいはそのグループを構成する地点がすべて発電所である)場合に「そのグループは通電済みである」ということにしよう。<br>
+管理すべき情報は「そのグループが通電済みであるかどうか」と「全体でいくつの都市が通電しているか」の2つである（各都市が個別に通電してるか持ってもいいが、足すのが大変なので全体で1つの値を管理したい）。<br>
+通電済みのグループ同士や、通電済みでないグループ同士がunionされても、全体での通電している都市の数は変わらない。<br>
+通電済みのグループと通電済みでないグループがunionされる場合、通電済みでないグループに含まれる都市の数だけ、新たに通電する都市が増えるので、そのグループの大きさを全体の通電済みグループ数に足せばよい。併合後に新しくできるグループは通電済みである。<br>
+グループの大きさはUnion-by-sizeを使っていれば自然と管理しているので、容易に実装できるだろう。<br>
+後は上記を管理するための構造をunion-findに追加し、union時に上記の処理を行うようにしておけばよい。<br>
+時間計算量はデータの読み込み、もしくはすべての辺に対してのunion-find操作全体がネックになって\(O(N+M+E\alpha{(N + M)})\)程度か？<br>
+実装例は以下の通り。<br>
+<pre><code class="language-python">
+class DisjointSetUnion:
+    def __init__(self, N: int, M : int):
+        self.number = N
+        self.parent = [ -1 for _ in range(N + M)]
+        self.size = [ 1 for _ in range(N + M)]
+        self.powered = [ 0 for _ in range(N + M)]
+        for i in range(M):
+            self.powered[N + i] = 1
+        self.powered_city = M
+ 
+    def find(self, v : int):
+        compress = []
+        while self.parent[v] != -1:
+            compress.append(v)
+            v = self.parent[v]
+        for c in compress:
+            self.parent[c] = v
+        return v
+ 
+    def union(self, u: int, v: int):
+        ru = self.find(u)
+        rv = self.find(v)
+        if ru != rv:
+            if self.size[ru] < self.size[rv]:
+                ru, rv = rv, ru
+            self.parent[rv] = ru
+            if self.powered[ru] == 0 and self.powered[rv] == 1:
+                self.powered[ru] = 1
+                self.powered_city += self.size[ru]
+            elif self.powered[ru] == 1 and self.powered[rv] == 0:
+                self.powered_city += self.size[rv]
+            self.size[ru] += self.size[rv]
+ 
+    def same(self, u: int, v: int):
+        return self.find(u) == self.find(v)
+
+    def powered_city_num(self):
+        return self.powered_city - M
+
+N, M, E = list(map(int,input().split()))
+uf = DisjointSetUnion(N, M)
+Edges = dict()
+for i in range(E):
+    u, v = list(map(int,input().split()))
+    u -= 1
+    v -= 1
+    Edges[i] = (u, v)
+
+# クエリを先読み。最後まで生きている電線の番号を拾う
+Query = []
+living_line = set([ i for i in range(E)])
+Q = int(input())
+for _ in range(Q):
+    X = int(input())
+    X -= 1
+    Query.append(X)
+    living_line.discard(X)
+
+answer = 0
+for e in living_line:
+    u, v = Edges[e]
+    uf.union(u, v)
+
+# クエリを逆読みしながら1つずつ電線を戻していく
+answer = []
+while Query:
+    answer.append(uf.powered_city_num())
+    q = Query.pop()
+    u, v = Edges[q]
+    uf.union(u, v)
+
+# 答えを逆順に出力
+while answer:
+    print(answer.pop())
+</code></pre>
+クエリ先読みだけでなく、Union-Findに新しい構造をくっつけるというタイプの問題。<br>
+<a href="index.html">問題一覧へ</a>
+</div>
+</body>
+
+<footer>
+  <small>
+  このWebサイトの文章はCC-BY 4.0ライセンスのもとで公開されています。<br>
+  ただし、数式の表示についてはMathJax(Apache License 2.0)を利用しており、<br>
+  コード部の表示はPrism.js(MIT License)を利用しております。
+  </small>
+</footer>
