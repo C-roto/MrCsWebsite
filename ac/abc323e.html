@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="ja">
+
+<head>
+ <!-- 基本CSS-->
+  <link rel = "stylesheet" href = "../css/novelcss.css">
+
+  <!-- Prism.js -->
+  <link rel="stylesheet"
+  href="https://cdn.jsdelivr.net/npm/prismjs/themes/prism.css">
+  <script defer
+  src="https://cdn.jsdelivr.net/npm/prismjs/prism.js"></script>
+  <script defer
+  src="https://cdn.jsdelivr.net/npm/prismjs/components/prism-python.min.js"></script>
+
+  <!-- MathJax -->
+  <script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js"></script>
+
+  <meta charset="UTF-8">
+  <title>QLTのサイト</title>
+  <meta name="description" content="なんかまあ、書いてみますか">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+</head>
+
+<header>
+<h1><a href = "../">QLTの勉強ノート</a></h1>
+<nav>
+<ul>
+    Atcoderの解説&nbsp;
+    <a href="../yc/">yukicoderの解説</a> &nbsp;
+    <a href="../others/">その他のお勉強</a> &nbsp;
+</ul>
+</nav>
+</header>
+
+<body>
+<div class = "main">
+<h1>ABC323E Playlist</h1>
+問題文は<a href="https://atcoder.jp/contests/abc323/tasks/abc323_e">こちら</a>から。<br>
+ランダム再生をして1曲目が流れる確率を求める問題。<br>
+<br>
+求める確率は、以下の確率の総和である。<br>
+・時刻\(X\)ちょうどにそのときかかっていた曲が終わり、かつ曲1が流れる確率<br>
+・時刻\(X-1\)ちょうどにそのときかかっていた曲が終わり、かつ曲1が流れる確率<br>
+…<br>
+・時刻\(X-T_i+1\)ちょうどにそのときかかっていた曲が終わり、かつ曲1が流れる確率<br>
+つまり、各時刻\(i = 0,1,2,...,X\)について、時刻iちょうどにその時流れている曲が終わる確率を算出すればよい。<br>
+これはいわゆる「配るDP」の形で前から順にみていけば計算できる。<br>
+具体的には、時刻\(i\)ちょうどにその時流れている曲が終わる確率を\(P_i\)(ただし\(P_0 = 1\)とする)として、\(i=0,1,...,X\)の順に、\(j=1,2,...,N\)に対し以下のように遷移を考えればよい<br>
+\(P_{i + T_j} = P_{i + T_j} + P_i \times \frac{1}{N}\)<br>
+なので、遷移自体は非常に簡単である。<br>
+<br>
+mod計算についてだが、ここがちょっと考えどころというわけである。<br>
+分母に掛けているのは常に\(N\)だけで、問題の条件から\(N\)と各\(T_i\)は998244353とは互いに素であることが明らかである。よって、計算のたびに分子と分母独立にmodをとったりしても最終結果に影響を与えない（互いに素じゃなかった場合、既約分数にしてからじゃないとバグることがあり得る……気がする。詳細に証明してないので気持ちがするだけ）。<br>
+\(N\)の累乗modを先に計算しておけばこの計算もほとんど定数時間とみなせる程度の時間で行える。分母は遷移の回数から見て\(N^{X}\)程度まで計算しておけば安心だろう。<br>
+実装例は以下の通り。<br>
+<pre><code class="language-python">
+def modsum(x, y):
+    if x[1] > y[1]:
+        x, y = y, x
+    return [(y[0] + x[0] * powered_N[y[1] - x[1]]) % mod, y[1]]
+
+def inverse(n):
+    p = mod - 2
+    tmp = n
+    res = 1
+    while p != 0:
+        if p & 1 == 1:
+            res *= tmp
+            res %= mod
+        tmp **= 2
+        tmp %= mod
+        p = p >> 1
+    return res
+
+N, X = list(map(int,input().split()))
+T = list(map(int,input().split()))
+mod = 998244353
+powered_N = [ 1 for _ in range(X + 1)]
+for i in range(1, X + 1):
+    powered_N[i] = (powered_N[i - 1] * N) % mod
+D = dict()
+for i in range(N):
+    if T[i] not in D:
+        D[T[i]] = 1
+    else:
+        D[T[i]] += 1
+musics = D.items()
+
+dp = [ [0,  0] for _ in range(X + 1)]
+dp[0] = [1, 0]
+for i in range(X + 1):
+    for k, v in musics:
+        if i + k <= X:
+            dp[i + k] = modsum([(dp[i][0] * v) % mod, dp[i][1] + 1], dp[i + k])
+
+answer = [0, 1]
+for i in range(max(0, X - T[0] + 1), X + 1):
+    answer = modsum(answer, [dp[i][0], dp[i][1] + 1])
+dinometer = 1
+for i in range(answer[1]):
+    dinometer *= N
+    dinometer %= mod
+print((answer[0] * inverse(dinometer)) % mod)
+</code></pre>
+確率modは以下に計算を素早く、かつ正しく行えるかというところが大変だと思う。<br>
+それを本質的じゃないと言ってしまうのは簡単だが、これもまた1つ大事な技術だと言える気もする。<br>
+<br>
+<a href="index.html">問題一覧へ</a>
+</div>
+</body>
+
+<footer>
+  <small>
+  このWebサイトの文章はCC-BY 4.0ライセンスのもとで公開されています。<br>
+  ただし、数式の表示についてはMathJax(Apache License 2.0)を利用しており、<br>
+  コード部の表示はPrism.js(MIT License)を利用しております。
+  </small>
+</footer>
