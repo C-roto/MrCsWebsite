@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="ja">
+
+<!DOCTYPE html>
+<html lang="ja">
+
+<head>
+ <!-- 基本CSS-->
+  <link rel = "stylesheet" href = "../css/novelcss.css">
+
+  <!-- Prism.js -->
+  <link rel="stylesheet"
+  href="https://cdn.jsdelivr.net/npm/prismjs/themes/prism.css">
+  <script defer
+  src="https://cdn.jsdelivr.net/npm/prismjs/prism.js"></script>
+  <script defer
+  src="https://cdn.jsdelivr.net/npm/prismjs/components/prism-python.min.js"></script>
+
+  <!-- MathJax -->
+  <script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js"></script>
+
+  <meta charset="UTF-8">
+  <title>QLTのサイト</title>
+  <meta name="description" content="なんかまあ、書いてみますか">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+</head>
+
+<header>
+  <h1><a href = "../">QLTの勉強ノート</a></h1>
+  <nav>
+    <ul>
+      Atcoderの解説&nbsp;
+      <a href="../yc/">yukicoderの解説</a> &nbsp;
+      <a href="../others/">その他のお勉強</a> &nbsp;
+    </ul>
+  </nav>
+</header>
+
+<body>
+<div class = "main">
+<h1>ABC487D Two stamps</h1>
+問題文は<a href="https://atcoder.jp/contests/abc487/tasks/abc487_d">こちら</a>から。<br>
+スタンプと目的の形が与えられるので、2回スタンプを押して望んだ形を作る問題。<br>
+<br>
+端的に言えば、スタンプする図形の一番右上のマスと、ゴールの図形の一番右上のマスが一致していないと全体を覆いきることができず、同様にスタンプの一番左下とゴールの一番左下のマスについても同様のことが言える。<br>
+この2箇所が1階のスタンプで同時に覆えるなら、他のマスが過不足なく塗られているか確かめればよし。<br>
+そうでないなら、右下と左下を合わせて1回ずつスタンプし、他のマスが過不足なく塗られているか確かめればよい。<br>
+<br>
+各\(i=1,2,...,N\)について\(({S_i}^{c}, {S_i}^{r})\)のみを黒く塗ってできる図形を「スタンプ」、各\(i=1,2,...,M\)について\(({T_i}^{c}, {T_i}^{r})\)のみを黒く塗ってできる図形を「ゴールの形」と呼ぶとする。<br>
+ある2回の操作が存在して、その操作たちによって黒く塗られるマス全体の集合と、ゴールの形によって黒く塗られるマス全体の集合が一致している時、スタンプ2回でゴールの形が作れる、ということにする。<br>
+すると、ゴールの形で黒く塗られているマスのうち\(y\)座標が最大のもののなかで\(x\)座標が最大であるものは一意に定まる。このマスの座標を\(({T_M}^{c}, {T_M}^{r})\)とし、点\(M\)と呼ぼう。<br>
+同様に、スタンプで黒く塗られているマスのうち\(y\)座標が最大のもののなかで\(x\)座標が最大であるものも一意に定まる。このマスの座標を\(({S_m}^{c}, {S_m}^{r})\)とし、点\(m\)と呼ぼう。<br>
+このとき、スタンプ2回でゴールの形が作れるなら、ある整数の組\((k^c,k^r)\)が存在して<br>
+\({S_m}^{c} + k^c = {T_M}^{c}\)<br>
+\({S_m}^{r} + k^r = {T_M}^{r}\)<br>
+を満たす。証明はちゃんと書くと複雑になるため、概要のみ述べる。<br>
+・少なくともある\(1\)以上\(N\)以下の整数\(i\)が存在して、\({S_i}^{c} + k^c = {T_M}^{c}\)を満たしている必要がある。この点が点\(m\)でないとすると、点\(M\)よりも\(y\)座標が大きいマスか、もしくは点\(M\)と\(y\)座標が等しく、かつ\(x\)座標がより大きい点のいずれかが黒く塗られることになる。これは点\(M\)の取り方に矛盾する。<br>
+よって、このような\((k^c,k^r)\)をとって操作を行うことが必要になる。<br>
+<br>
+これと同様の議論が、スタンプとゴールの形それぞれの\(y\)座標が最小のものの中で\(x\)座標が最小であるものについても成り立つ。<br>
+こちら側でもまた別の\((k^c,k^r)\)を取って操作を行う（先の操作と同じ\((k^c,k^r)\)を取る可能性もあるが、その場合も問題ない）。<br>
+このようにして2回操作を行った後に、塗られたマス全体の集合とゴールの形が一致しているかをチェックし、一致していればその2回が答えで、一致していなければそのような操作2回で所望の図形を作ることは不可能だと分かる。<br>
+<br>
+時間計算量だが、操作によって黒く塗られるマス全体は\(N\)の定数倍個程度であるし、最終的なマスの比較もそれぞれ\(N\)の定数倍個と\(M\)個のマスについて見比べればよいだけだ。<br>
+よって最初のソートがネックになり、ざっくり\(O(N\log_{}{N}+M\log_{}{M})\)時間程度で処理できるだろう。まあ、充分に高速だと思う。<br>
+実装例は以下の通り。<br>
+<pre><code class="language-python">
+N, M = list(map(int,input().split()))
+
+S = []
+T = []
+for _ in range(N):
+    S.append(tuple(map(int,input().split())))
+for _ in range(M):
+    T.append(tuple(map(int,input().split())))
+
+# 左→下順に並べなおす
+S.sort(key = lambda x:(x[1], x[0]))
+T.sort(key = lambda x:(x[1], x[0]))
+sT = set(T)
+
+board = set()
+ok_flag = True
+
+# 一番上で一番右にあるマス同士が一致するようにスタンプを押す
+m_1 = [T[-1][0] - S[-1][0], T[-1][1] - S[-1][1]]
+for x, y in S:
+    nx, ny = x + m_1[0], y + m_1[1]
+    board.add((nx, ny))
+
+# 一番下で一番左にあるマス同士が一致するようにスタンプを押す
+m_2 = [T[0][0] - S[0][0], T[0][1] - S[0][1]]
+for x, y in S:
+    nx, ny = x + m_2[0], y + m_2[1]
+    board.add((nx, ny))
+
+# もし求める盤面とできた盤面が一致したらOK
+if sT == board:
+    print(2)
+    print(*m_1)
+    print(*m_2)
+else:
+    print(-1)
+</code></pre>
+結構最初は悩んだ。問題文の意味を取ってからがまあ、長かった。<br>
+ただ、割と最初から「もし操作が可能なら少なくともどんな風にスタンプが押されていないとマズいか」を考えてはいた。<br>
+例えば最終的に塗られる必要があるマスをテキトーに1つ選んで、それがスタンプのどの位置に対応するか……みたいな。でもこれを走査していると終わらなくなる。<br>
+最終的に、右上と左下だけはスタンプの右上と左下で押さないとダメだと気が付くのに結構時間がかかってしまった。気が付けば一発というタイプの問題だけに、気が付けないと辛い。<br>
+よく高校数学のテクニックとして言われがちな1つに「必要条件から攻める」みたいなのがあるが、これはまさにそういう問題だった。ちゃんと高校数学やっておこうね、っていう感じの問題だ。<br>
+<a href="index.html">問題一覧へ</a>
+</div>
+</body>
+
+<footer>
+  <small>
+  このWebサイトの文章はCC-BY 4.0ライセンスのもとで公開されています。<br>
+  ただし、数式の表示についてはMathJax(Apache License 2.0)を利用しており、<br>
+  コード部の表示はPrism.js(MIT License)を利用しております。
+  </small>
+</footer>
