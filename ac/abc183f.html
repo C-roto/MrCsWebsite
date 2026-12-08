@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="ja">
+
+<head>
+ <!-- 基本CSS-->
+  <link rel = "stylesheet" href = "../css/novelcss.css">
+
+  <!-- Prism.js -->
+  <link rel="stylesheet"
+  href="https://cdn.jsdelivr.net/npm/prismjs/themes/prism.css">
+  <script defer
+  src="https://cdn.jsdelivr.net/npm/prismjs/prism.js"></script>
+  <script defer
+  src="https://cdn.jsdelivr.net/npm/prismjs/components/prism-python.min.js"></script>
+
+  <!-- MathJax -->
+  <script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js"></script>
+
+  <meta charset="UTF-8">
+  <title>QLTのサイト</title>
+  <meta name="description" content="なんかまあ、書いてみますか">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+</head>
+
+<header>
+<h1><a href = "../">QLTの勉強ノート</a></h1>
+<nav>
+<ul>
+    Atcoderの解説&nbsp;
+    <a href="../yc/">yukicoderの解説</a> &nbsp;
+    <a href="../others/">その他のお勉強</a> &nbsp;
+</ul>
+</nav>
+</header>
+
+<body>
+<div class = "main">
+<h1>ABC183F Confluence</h1>
+問題文は<a href="https://atcoder.jp/contests/abc183/tasks/abc183_f">こちら</a>から。<br>
+登校中に合流した生徒たちのグループについて、あるグループに特定のクラスの生徒が何人いるか答える問題。<br>
+<br>
+グループ内部でのつながり方はどうでもよく、各グループにまつわる色んな属性を管理する問題を考えたいとき、Union-Findは強力な手法の1つである。<br>
+今回もその例にもれず、Union-Findを使って生徒の合流を管理すればよい。<br>
+各グループに各クラスの生徒が何人いるか？ については、単純にその情報を各グループの根に対して持たせればよい。連想配列などを使って必要な部分だけ色々作って管理するのがよいだろう。<br>
+で、Unionのたびに併合されるほうの根が持っているクラスと人数の情報を、併合先の根のそれに足し合わせればよい。<br>
+一見合流のたびに人数の加減算を行うのが大変そうに見えるが、人数はN人しかいないのだから、Union-by-sizeのついでにこの操作を考えるだけなら大した回数にならない。<br>
+（併合回数が最悪ケースになりそうなものとして、例えば同じ大きさのグループだけを選んで併合を続ける場合が考えらえる。つまり、まず大きさ1のグループ同士をくっつけて大きさ2にして(段階1)、2同士をくっつけて大きさ4にして(段階2)……みたいな感じである。<br>
+こうする場合、各併合の段階において合計で\(N/2\)個の要素が移動しており、これが全体が併合されるまで続くので、大体\(\log_{}{N}\)段階上記の操作を行う必要がある。<br>
+すると、大体\(O(N\log_{}{N})\)個の要素が移動することになる。pythonのdict型なら併合時の各移動の操作を定数時間で行えるので、結局クエリ全体で併合に掛かる時間計算量は\(O(N\log_{}{N}))\)程度だと考えられる）。<br>
+よって、この実装が正当と考えられる。<br>
+全体の時間計算量は\(O((Q + N)\log_{}{N})\)程度と考えられ、まあ充分に高速だろう（公式解説と時間計算量の最終結果が違うが、これはpythonのdict型とC++のmap型の各操作における時間計算量に起因するものである。まあ、オーダーだけを絶対視するのは良くないということの一例かもしれない）。<br>
+実装例は以下の通り。<br>
+<pre><code class="language-python">
+class DisjointSetUnion:
+    def __init__(self, N: int, C: list[int]):
+        self.number = N
+        self.parent = [ -1 for _ in range(N)]
+        self.size = [ 1 for _ in range(N)]
+        self.classes = [ dict() for _ in range(N)]
+        for i in range(N):
+            self.classes[i][C[i]] = 1
+
+    def find(self, v : int):
+        compress = []
+        while self.parent[v] != -1:
+            compress.append(v)
+            v = self.parent[v]
+        for c in compress:
+            self.parent[c] = v
+        return v
+
+    def union(self, u: int, v: int):
+        ru = self.find(u)
+        rv = self.find(v)
+        if ru != rv:
+            if self.size[ru] < self.size[rv]:
+                ru, rv = rv, ru
+            self.parent[rv] = ru
+            self.size[ru] += self.size[rv]
+            for k, v in self.classes[rv].items():
+                if k in self.classes[ru]:
+                    self.classes[ru][k] += v
+                else:
+                    self.classes[ru][k] = v
+
+    def same(self, u: int, v: int):
+        return self.find(u) == self.find(v)
+
+    def classsize(self, u: int, c: int):
+        u = self.find(u)
+        if c not in self.classes[u]:
+            return 0
+        return self.classes[u][c]
+
+N, Q = list(map(int,input().split()))
+C = list(map(int,input().split()))
+uf = DisjointSetUnion(N, C)
+
+for _ in range(Q):
+    t, x, y = list(map(int,input().split()))
+    if t == 1:
+        x -= 1
+        y -= 1
+        uf.union(x, y)
+    else:
+        x -= 1
+        print(uf.classsize(x, y))
+</code></pre>
+実装方針は単純なものの、考察がちょっと重めな問題と言えそうだ。<br>
+<br>
+<a href="index.html">問題一覧へ</a>
+</div>
+</body>
+
+<footer>
+  <small>
+  このWebサイトの文章はCC-BY 4.0ライセンスのもとで公開されています。<br>
+  ただし、数式の表示についてはMathJax(Apache License 2.0)を利用しており、<br>
+  コード部の表示はPrism.js(MIT License)を利用しております。
+  </small>
+</footer>
