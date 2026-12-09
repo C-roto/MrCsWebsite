@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="ja">
+
+<head>
+ <!-- 基本CSS-->
+  <link rel = "stylesheet" href = "../css/novelcss.css">
+
+  <!-- Prism.js -->
+  <link rel="stylesheet"
+  href="https://cdn.jsdelivr.net/npm/prismjs/themes/prism.css">
+  <script defer
+  src="https://cdn.jsdelivr.net/npm/prismjs/prism.js"></script>
+  <script defer
+  src="https://cdn.jsdelivr.net/npm/prismjs/components/prism-python.min.js"></script>
+
+  <!-- MathJax -->
+  <script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js"></script>
+
+  <meta charset="UTF-8">
+  <title>QLTのサイト</title>
+  <meta name="description" content="なんかまあ、書いてみますか">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+</head>
+
+<header>
+<h1><a href = "../">QLTの勉強ノート</a></h1>
+<nav>
+<ul>
+    Atcoderの解説&nbsp;
+    <a href="../yc/">yukicoderの解説</a> &nbsp;
+    <a href="../others/">その他のお勉強</a> &nbsp;
+</ul>
+</nav>
+</header>
+
+<body>
+<div class = "main">
+<h1>ABC487E D//v//sible</h1>
+問題文は<a href="https://atcoder.jp/contests/abc487/tasks/abc487_e">こちら</a>から。<br>
+10進法で9のみが使われる数の余りについて考える問題。<br>
+<br>
+とりあえず、十進法で9のみが使われる数は1以上の整数\(m\)を用いて\(10^m-1\)と表される数であり、かつそれに限る。<br>
+また、ある数\(X\)で\(10^m-1\)が割り切れるということは、\(10^m\)を\(X\)で割った余りが\(1\)であるということであり、かつその時に限る。<br>
+よって、\(10^m\)を\(A\)と\(B\)それぞれで割った余りについて考察していけばよい。<br>
+<br>
+方針としては以下の通りだ。<br>
+・\(10^m\)を\(A\)で割った余りがいつループするかをチェックする。
+→このとき、あまりが1になることがないのならその時点で条件を満たす数はないことが分かる。<br>
+・\(10^m\)を\(B\)で割った余りがいつループするかをチェックする。
+→このとき、あまりが1になることがないのなら\(A\)で割ったループについてのみ考えれば答えが出る。<br>
+・\(A\)で割った余りの周期と\(B\)で割った余りの周期の最小公倍数を取り、1からその最小公倍数までの間に条件を満たす数がいくつあるか数える。
+→それ以降は同様の周期性をもって条件を満たす数が現れるので、最小公倍数までに条件を満たす数がいくつあるか数えれば、それで\(K\)を割った商とあまりが分かれば求める数が分かる。<br>
+<br>
+本質的な部分に関してのみ、詳述していく。<br>
+まず、\(m=0,1,2,...\)に対して、\(10^m\)を\(A\)で割った余りを記録していく。<br>
+鳩の巣原理により、\(0 \leqq n < m \leqq A + 1\)なる\(n,m\)にて、\(10^n\)と\(10^m\)を\(A\)で割った余りが等しいものが存在する。<br>
+そのようなものの中で\(n\)が最小になるようなものをとる。もし\(10^n\)を\(A\)で割った余りが\(1\)でないとすると、どれだけ指数を大きくしても10の累乗を\(A\)で割った余りが\(1\)になるものは出てこない（背理法により簡単に示せる）。<br>
+よって、余りが1になるものが出てくるかどうかを調べ、出てこないならその時点で条件を満たすものは1つも存在しないことが分かる。<br>
+存在するとしたら、\(10^0\)の次に余りが1になるものを\(10^m\)としたとき、指数が\(m\)の倍数になるとき、かつその時に限り10の累乗を\(A\)で割った余りは\(1\)になる。<br>
+このことを、単に「\(A\)で割った周期が\(m\)である」と書くとする。そのような\(m\)が存在しない場合、「\(A\)には周期がない」と書くとする。<br>
+(これはこの記事内のみでの表記であることに注意)<br>
+<br>
+同様にして\(B\)で割った余りの周期性についても確かめる。<br>
+\(A\)に周期がない場合、先述の通り条件を満たす数は1つもない。<br>
+\(A\)に周期があるが\(B\)に周期がない場合、\(A\)の周期を\(N\)とすると、明らかに10の指数が\(NK\)であるようなものが条件を満たす\(K\)番目に小さい数である。<br>
+\(A\)にも\(B\)にも周期があるとする。\(A\)で割った周期を\(M\)、\(B\)で割った周期を\(N\)とする。<br>
+このとき、指数が\(M\)の倍数であって\(N\)の倍数でない10の累乗は、問題の条件を満たす。<br>
+\(M\)と\(N\)の最小公倍数を\(L\)とすると、\(L\)以下で条件を満たす指数を順に\(p_1,p_2,...,p_x\)としたとき、条件を満たす指数はこれらの数に\(L\)の倍数を足した値になる。よって、そのようなものの中で\(K\)番目に小さい値を求め、それを計算すればよい。<br>
+この方針で扱う値は高々\(10^{18}\)以下の値であるし、最小公倍数を求めるくだりも\(max(A, B)\)回のループで済む。時間計算量的にもそれほどではないだろう（見積もりが面倒なのでいったん放り投げる図）。<br>
+実装例は以下の通り。上記で言ったことをもう少し楽に判定するために色々工夫を盛り込んでいる。<br>
+<pre><code class="language-python">
+def looplength(X):
+    tmp = 1
+    idx = 0
+    D = dict()
+    rD = dict()
+    while True:
+        if tmp not in D:
+            D[tmp] = set([idx])
+            rD[idx] = tmp
+        else:
+            return idx, tmp, rD
+        tmp *= 10
+        idx += 1
+        tmp %= X
+
+def gcd(x, y):
+    if x < y:
+        x, y = y, x
+    while y != 0:
+        x, y = y, x % y
+    return x
+
+def lcm(x, y):
+    return x * y // gcd(x, y)
+
+def modremainder(x, mod = 998244353):
+    tmp = 10
+    res = 1
+    while x != 0:
+        if x & 1 == 1:
+            res *= tmp
+            res %= mod
+        tmp **= 2
+        tmp %= mod
+        x = x >> 1
+    if res == 0:
+        return mod - 1
+    else:
+        return res - 1
+
+A, B, K = list(map(int,input().split()))
+a, res_a, ra = looplength(A)
+b, res_b, rb = looplength(B)
+
+answer = -1
+if res_a == 1:
+    if res_b != 1:
+        answer = modremainder(a * K)
+    else:
+        L = lcm(a, b)
+        R = []
+        for i in range(a, L + 1, a):
+            if rb[i % b] != 1:
+                R.append(i)
+        if len(R) > 0:
+            N = K // len(R)
+            M = K % len(R)
+            if M == 0:
+                N -= 1
+            M -= 1
+            answer = modremainder(L * N + R[M])
+print(answer)
+</code></pre>
+水diff高ランクなので身構えていたが、別に終わってみるとそんなでもない気がしてくる問題。<br>
+本番では解けない気がとてもするけど！<br>
+<br>
+<a href="index.html">問題一覧へ</a>
+</div>
+</body>
+
+<footer>
+  <small>
+  このWebサイトの文章はCC-BY 4.0ライセンスのもとで公開されています。<br>
+  ただし、数式の表示についてはMathJax(Apache License 2.0)を利用しており、<br>
+  コード部の表示はPrism.js(MIT License)を利用しております。
+  </small>
+</footer>
