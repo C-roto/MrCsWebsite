@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="ja">
+
+<head>
+ <!-- 基本CSS-->
+  <link rel = "stylesheet" href = "../css/novelcss.css">
+
+  <!-- Prism.js -->
+  <link rel="stylesheet"
+  href="https://cdn.jsdelivr.net/npm/prismjs/themes/prism.css">
+  <script defer
+  src="https://cdn.jsdelivr.net/npm/prismjs/prism.js"></script>
+  <script defer
+  src="https://cdn.jsdelivr.net/npm/prismjs/components/prism-python.min.js"></script>
+
+  <!-- MathJax -->
+  <script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js"></script>
+
+  <meta charset="UTF-8">
+  <title>QLTのサイト</title>
+  <meta name="description" content="なんかまあ、書いてみますか">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+</head>
+
+<header>
+<h1><a href = "../">QLTの勉強ノート</a></h1>
+<nav>
+<ul>
+    Atcoderの解説&nbsp;
+    <a href="../yc/">yukicoderの解説</a> &nbsp;
+    <a href="../others/">その他のお勉強</a> &nbsp;
+</ul>
+</nav>
+</header>
+
+<body>
+<div class = "main">
+<h1>ABC351F Double Sum</h1>
+問題文は<a href="https://atcoder.jp/contests/abc351/tasks/abc351_f">こちら</a>から。<br>
+後ろの方から前の方を引いた差が非負であるようなものの総和を求める問題。<br>
+<br>
+厳密な証明はしないが、方法を説明すれば直観的には結構明らかな方だと思う。<br>
+各数について、その数よりも後ろにあって、その数より大きいものだけが最終的な和に寄与するので、感覚的には大きい順に数を見ていけば済むと分かる。<br>
+数を大きい順にみていき、各数に関して\((その数より後ろにあって、その数よりも大きい数の総和)-(その数より後ろにあって、その数よりも大きい数の個数) \times (その数)\)を計算すればよい。<br>
+<br>
+最初に、すべてを0で初期化した長さ\(N\)の配列\(T\)を持っておく。答えは最初0で初期化しておく。<br>
+元の数列\(A\)に対し、\(A_{p_1} \leqq A_{p_2} \leqq ... \leqq A_{p_N}\)となるような\(1,2,...,N\)の順列\(p_1,p_2,...,p_N\)を1つ取る(そのような順列が少なくとも1つあることは認める)。<br>
+\(i=1,2,...,N\)に対し、以下のような操作を行う。<br>
+・\(T_{p_i} = A_{p_i}\)とする。<br>
+・\(T_{p_i + 1} + ... + T_{N}\)を求め、この値を\(a\)とする。<br>
+・\(T_{p_i + 1},...,T_N\)の中で値が\(T_{p_i}\)以上のものの個数を\(b\)とする。<br>
+・答えに\(a - b \times T_{p_i}\)を加算する。<br>
+これによって得られる最終的な答えを出力すればよい。<br>
+<br>
+区間和や区間におけるある数より大きい数の個数については、別々にセグメント木を使って管理すればよい。<br>
+時間計算量は\(O(N\log_{}{N})\)程度で済み、これは充分に高速である。<br>
+実装例は以下の通り。<br>
+<pre><code class="language-python">
+class segmentTree:
+    def __init__(self, dataPieces, data):
+        self.dataPieces = dataPieces
+        self.data = data
+        cellnumpow = 0
+        while not(2 ** (cellnumpow - 1) < dataPieces <= 2 ** cellnumpow):
+                cellnumpow += 1
+        self.cnp = cellnumpow
+        self.contena = [ 0 for _ in range(2 ** (cellnumpow + 1))]
+        for i in range(dataPieces):
+            self.contena[2 ** cellnumpow + i] = data[i]
+        cellnumpow -= 1
+        while cellnumpow >= 0:
+            c = 2 ** cellnumpow
+            for j in range(c):
+                self.contena[c + j] = self.contena[2 * (c + j)] + self.contena[2 * (c + j) + 1]
+            cellnumpow -= 1
+
+    def update(self, n: int, x: int):
+        cnp = self.cnp
+        self.contena[2 ** cnp + n] = x
+        now = 2 ** cnp + n
+        while now > 1:
+            if now % 2 == 0:
+                now //= 2
+            else:
+                now -= 1
+                now //= 2
+            self.contena[now] = self.contena[2 * now] + self.contena[2 * now + 1]
+
+    def range_find(self, range_l: int , range_r: int):
+        segment_represent = []
+        cnp = self.cnp
+        now_l = 2 ** cnp + range_l
+        now_r = 2 ** cnp + range_r
+        while now_l <= now_r:
+            if now_l % 2 == 1:
+                segment_represent.append(self.contena[now_l])
+                now_l += 1
+                now_l //= 2
+            else:
+                now_l //= 2
+
+            if now_r % 2 == 0:
+                segment_represent.append(self.contena[now_r])
+                now_r //= 2
+                now_r -= 1
+            else:
+                now_r -= 1
+                now_r //= 2
+        return sum(segment_represent)
+
+N = int(input())
+A = list(map(int,input().split()))
+
+P = []
+for i in range(N):
+    P.append((i, A[i]))
+P.sort(key = lambda x:x[1])
+
+answer = 0
+seg = segmentTree(N, [0 for _ in range(N)])
+bit = segmentTree(N, [0 for _ in range(N)])
+answer = 0
+while P:
+    p, v = P.pop()
+    seg.update(p, v)
+    bit.update(p, 1)
+    a = seg.range_find(p + 1, N - 1)
+    b = bit.range_find(p + 1, N - 1)
+    answer += a - b * A[p]
+print(answer)
+</code></pre>
+最初うっかりソートしても行けるのでは？ なんて思ったせいで入力例にすら弾かれるコードを書いてしまったので反省。ソートしたら大小関係入れ替わりうるのでダメに決まってるわな。<br>
+でも、どうしてソートしたらいいと思ったんだっけ？ ってところを突き詰めると「大きい順に見たらいいのはその通りだ」とすぐに思えた。<br>
+個数管理は転倒数を求めるときにBITを使うといいよみたいな話から割とすぐにピンときた。あれがどうしてうまく動作するのか分かっていれば、かなり自然に思いつけるような気もする。<br>
+終わってみると素直な問題なようで、それは解けたからそう思ってるだけなのかもしれない。<br>
+<a href="index.html">問題一覧へ</a>
+</div>
+</body>
+
+<footer>
+  <small>
+  このWebサイトの文章はCC-BY 4.0ライセンスのもとで公開されています。<br>
+  ただし、数式の表示についてはMathJax(Apache License 2.0)を利用しており、<br>
+  コード部の表示はPrism.js(MIT License)を利用しております。
+  </small>
+</footer>
