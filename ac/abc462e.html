@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="ja">
+
+<head>
+ <!-- 基本CSS-->
+  <link rel = "stylesheet" href = "../css/novelcss.css">
+
+  <!-- Prism.js -->
+  <link rel="stylesheet"
+  href="https://cdn.jsdelivr.net/npm/prismjs/themes/prism.css">
+  <script defer
+  src="https://cdn.jsdelivr.net/npm/prismjs/prism.js"></script>
+  <script defer
+  src="https://cdn.jsdelivr.net/npm/prismjs/components/prism-python.min.js"></script>
+
+  <!-- MathJax -->
+  <script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js"></script>
+
+  <meta charset="UTF-8">
+  <title>QLTのサイト</title>
+  <meta name="description" content="なんかまあ、書いてみますか">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+</head>
+
+<header>
+<h1><a href = "../">QLTの勉強ノート</a></h1>
+<nav>
+<ul>
+    Atcoderの解説&nbsp;
+    <a href="../yc/">yukicoderの解説</a> &nbsp;
+    <a href="../others/">その他のお勉強</a> &nbsp;
+</ul>
+</nav>
+</header>
+
+<body>
+<div class = "main">
+<h1>ABC462E Alternating Costs</h1>
+問題文は<a href="https://atcoder.jp/contests/abc462/tasks/abc462_e">こちら</a>から。<br>
+移動ターンごとに左右/上下に移動するコストが入れ替わる中で、なるべく少ないコストでスタートからゴールへ移動する問題。<br>
+<br>
+点\((x, y)\)について、\(x+y\)が偶数のときは奇数回目の移動の起点にしかなれないし、偶奇をそれぞれ逆にしても然り。<br>
+よって、\(x+y\)が偶数の点からは左右のマスにコストBの有向辺を引き、上下のマスにコストAの有向辺を引く。\(x+y\)が奇数の点からは左右のマスにコストAの有向辺を引き、上下のマスにコストBの有向辺を引く。こうしてできた無限グラフ上における(0,0)から(X,Y)への最短経路を考える。<br>
+(有限グラフで普通に使えたアルゴリズムが使えるとは限らないことに注意。なお今回のグラフにおいて、この経路が有限で必ず存在するということについては一旦認めることにする)。<br>
+<br>
+\(X,Y\)は第一象限or原点にある場合のみ考えればよい(そうでない場合も、第一象限のときの結果をx軸,y軸、原点を対象に回転させた場合の解として得られるから)。具体的にはXとYを、それぞれ\(|X|,|Y|\)に置き換える。<br>
+基本は余計な回り道などせず、ゴールへ向かうのが得策になる。<br>
+そうなった場合、基本的には左右に\(X\)回、上下に\(Y\)回移動することになる。<br>
+\(X = Y\)の場合、明らかに毎回\(A,B\)のうち小さい方の経路を選び続けながら目的のマスまで移動できる(ジグザグに移動すればよい)ので、求める答えは\((X + Y) \times min(A, B)\)回である。<br>
+そうでない場合を考える。<br>
+仮に\(X > Y\)だったとする。<br>
+一旦、次の2つの場合を考えてみる。
+・\(A \leqq 3B\)の場合<br>
+この時、最低でもY回ずつ右と上に移動し、かつ\(X - Y\)回右に移動する必要がある。<br>\(X = Y\)のときと同様になるべく\(B\)を使って移動して\((Y,Y)\)に到着したのち、右に\(A→B→A→…\)と移動していくのが良いように思える。実際これは最適解である。<br>
+(若干怪しい気もするが、何となくの説明をしてみる。もしこのルートが最適解でないとする。もしこの解と同じ頂点しか通らないのにより早い解があるとすると、どこかで行って戻ってる部分があるはずだが、明らかにそこがない方が早い。<br>
+よって、この頂点たちではない頂点を通る部分が必ず1か所以上ある。しかし、その頂点を経由しない方が早くなることがそれなりの計算で証明できると思うが、本来のルートと再合流する地点での場合分けとか式の記述がめんどくなりそうなので省略する)<br>
+・\(A > 3B\)の場合<br>
+このとき、もし\(A\)を使った経路があったとすると、それは最短経路ではない。<br>
+ある頂点\((p,q)\)が存在して\((p, q+1)\)への移動に\(A\)を使ったとする。<br>
+この時、\((p,q)→(p+1,q)→(p+1,q+1)→(p,q+1)\)と移動するのにかかるコストは各辺についてすべて\(B\)なので、\(B+B+B=3B\)となる。<br>
+したがって、\((p,q)→(p,q+1)\)の経路を\((p,q)→(p+1,q)→(p+1,q+1)→(p,q+1)\)に変更することで、\(A > 3B\)という仮定から、全体のコストは下がることになる。<br>
+以上より、最短経路があるとするとそれはすべて\(B\)によって構成された道であり、その最短を求めることは容易いはずだ。<br>
+具体的には\((Y,Y)\)までジグザグに昇っていくところまでは同じで、そこから一つ横のマスにジグザグに移動し、もう一つとなりに移動してまたジグザグに……と繰り返していけばよい。<br>
+<br>
+状況をかなり限定した場合について話したが、殆どこれは一般的な場合に応用ができる。<br>
+つまり、\(A, B\)のうち小さい方の3倍が大きい方と比べて大きいか小さいかで場合分けすればよい。<br>
+経路が確定したので、あとはどのコストの辺を何回通るか計算すればよく、これは単純な四則演算と大小比較のみで可能である。<br>
+実装例は以下の通り。<br>
+<pre><code class="language-python">
+T = int(input())
+
+for _ in range(T):
+    A, B, X, Y = list(map(int,input().split()))
+    X = abs(X)
+    Y = abs(Y)
+    answer = 0
+    answer += min(A, B) * 2 * min(X, Y)
+    t = max(X, Y) - min(X, Y)
+
+    m = 3 * min(A, B)
+
+    if t % 2 == 0:
+        answer += min((A + B), (m + min(A, B))) * (t // 2)
+    else:
+        answer += min((A + B), (m + min(A, B))) * ((t - 1) // 2)
+        if X > Y:
+            answer += min(A, m)
+        else:
+            answer += min(B, m)
+    print(answer)
+</code></pre>
+説明が怪しすぎる……。ちゃんと証明を書き下そうという気持ち。<br>
+<br>
+正直ジグザグに行ったあとA→B→A→……のルートしか最初は見えていなかったが、入力例を実行して違う値が出てきたときに「なんで？」と思って考えるとこうなった。<br>
+この内容の証明問題とか高校数学で出題されても全然おかしくない。考察が大事なタイプの問題だと言えるかもしれない。<br>
+<a href="index.html">問題一覧へ</a>
+</div>
+</body>
+
+<footer>
+  <small>
+  このWebサイトの文章はCC-BY 4.0ライセンスのもとで公開されています。<br>
+  ただし、数式の表示についてはMathJax(Apache License 2.0)を利用しており、<br>
+  コード部の表示はPrism.js(MIT License)を利用しております。
+  </small>
+</footer>
