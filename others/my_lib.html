@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="ja">
+
+<!DOCTYPE html>
+<html lang="ja">
+
+<head>
+ <!-- 基本CSS-->
+  <link rel = "stylesheet" href = "../css/novelcss.css">
+
+  <!-- Prism.js -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/prismjs/themes/prism.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/prismjs/prism.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/prismjs/components/prism-python.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/prismjs/components/prism-lisp.min.js"></script>
+  <!-- MathJax -->
+  <script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js"></script>
+
+  <meta charset="UTF-8">
+  <title>QLTのサイト</title>
+  <meta name="description" content="なんかまあ、書いてみますか">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+</head>
+
+<header>
+  <h1><a href = "../">QLTの勉強ノート</a></h1>
+  <nav>
+    <ul>
+      <a href="../ac/">Atcoderの解説</a> &nbsp;
+      <a href="../yc/">yukicoderの解説</a> &nbsp;
+      その他のお勉強 &nbsp;
+    </ul>
+  </nav>
+</header>
+
+<body>
+<h1>ライブラリの整理</h1>
+<div class = "main">
+コードを書くときに使うライブラリ。<br>
+面倒なのでコピペで使うことが多いものをここに掲載しておく。<br>
+<br>
+<h2>Union-Find</h2><br>
+<pre><code class="language-python">
+class DisjointSetUnion:
+    def __init__(self, N: int, C: list[int]):
+        self.number = N
+        self.parent = [ -1 for _ in range(N)]
+        self.size = [ 1 for _ in range(N)]
+
+    def find(self, v : int):
+        compress = []
+        while self.parent[v] != -1:
+            compress.append(v)
+            v = self.parent[v]
+        for c in compress:
+            self.parent[c] = v
+        return v
+
+    def union(self, u: int, v: int):
+        ru = self.find(u)
+        rv = self.find(v)
+        if ru != rv:
+            if self.size[ru] < self.size[rv]:
+                ru, rv = rv, ru
+            self.parent[rv] = ru
+            self.size[ru] += self.size[rv]
+
+    def same(self, u: int, v: int):
+        return self.find(u) == self.find(v)
+</code></pre>
+<br>
+<h2>可換なモノイドに対するセグメント木</h2><br>
+<pre><code class="language-python">
+class segmentTree:
+    def __init__(self, dataPieces, data):
+        self.dataPieces = dataPieces
+        self.data = data
+        cellnumpow = 0
+        while not(2 ** (cellnumpow - 1) < dataPieces <= 2 ** cellnumpow):
+                cellnumpow += 1
+        self.cnp = cellnumpow
+        self.contena = [ 0 for _ in range(2 ** (cellnumpow + 1))]
+        for i in range(dataPieces):
+            self.contena[2 ** cellnumpow + i] = data[i]
+        cellnumpow -= 1
+        while cellnumpow >= 0:
+            c = 2 ** cellnumpow
+            for j in range(c):
+                self.contena[c + j] = self.contena[2 * (c + j)] + self.contena[2 * (c + j) + 1]
+            cellnumpow -= 1
+
+    def update(self, n: int, x: int):
+        cnp = self.cnp
+        self.contena[2 ** cnp + n] = x
+        now = 2 ** cnp + n
+        while now > 1:
+            if now % 2 == 0:
+                now //= 2
+            else:
+                now -= 1
+                now //= 2
+            self.contena[now] = self.contena[2 * now] + self.contena[2 * now + 1]
+
+    def range_find(self, range_l: int , range_r: int):
+        segment_represent = []
+        cnp = self.cnp
+        now_l = 2 ** cnp + range_l
+        now_r = 2 ** cnp + range_r
+        while now_l <= now_r:
+            if now_l % 2 == 1:
+                segment_represent.append(self.contena[now_l])
+                now_l += 1
+                now_l //= 2
+            else:
+                now_l //= 2
+
+            if now_r % 2 == 0:
+                segment_represent.append(self.contena[now_r])
+                now_r //= 2
+                now_r -= 1
+            else:
+                now_r -= 1
+                now_r //= 2
+        return sum(segment_represent)
+</code></pre>
+<br>
+<h2>ある正の整数が持つ最小の素因数を探す</h2><br>
+<pre><code class="language-python">
+def find_spf(n):
+    spf = [ -1 for _ in range(n + 1)]
+    for i in range(2, n + 1):
+        if spf[i] == -1:
+            spf[i] = i
+            for j in range(2 * i, n + 1, i):
+                if spf[j] == -1:
+                    spf[j] = i
+    return spf
+</code></pre>
+<br>
+<a href="index.html">一覧へ</a>
+</div>
+</body>
+
+<footer>
+  <small>
+  このWebサイトの文章はCC-BY 4.0ライセンスのもとで公開されています。<br>
+  ただし、数式の表示についてはMathJax(Apache License 2.0)を利用しており、<br>
+  コード部の表示はPrism.js(MIT License)を利用しております。
+  </small>
+</footer>
