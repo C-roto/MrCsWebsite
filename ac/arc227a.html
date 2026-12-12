@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="ja">
+
+<!DOCTYPE html>
+<html lang="ja">
+
+<head>
+ <!-- 基本CSS-->
+  <link rel = "stylesheet" href = "../css/novelcss.css">
+
+  <!-- Prism.js -->
+  <link rel="stylesheet"
+  href="https://cdn.jsdelivr.net/npm/prismjs/themes/prism.css">
+  <script defer
+  src="https://cdn.jsdelivr.net/npm/prismjs/prism.js"></script>
+  <script defer
+  src="https://cdn.jsdelivr.net/npm/prismjs/components/prism-python.min.js"></script>
+
+  <!-- MathJax -->
+  <script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js"></script>
+
+  <meta charset="UTF-8">
+  <title>QLTのサイト</title>
+  <meta name="description" content="なんかまあ、書いてみますか">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+</head>
+
+<header>
+  <h1><a href = "../">QLTの勉強ノート</a></h1>
+  <nav>
+    <ul>
+      Atcoderの解説&nbsp;
+      <a href="../yc/">yukicoderの解説</a> &nbsp;
+      <a href="../others/">その他のお勉強</a> &nbsp;
+    </ul>
+  </nav>
+</header>
+
+<body>
+<div class = "main">
+<h1>ARC227A Fermat Point of Binary Strings</h1>
+問題文は<a href="https://atcoder.jp/contests/arc227/tasks/arc227_a">こちら</a>から。<br>
+3つのビット列について、連続する2文字をスワップすることで到達できる文字列のうち、最小の移動回数で到達できるものを1つ探す問題。<br>
+<br>
+各ビット列の1の箇所を見て、それに対してある種の貪欲法を使うことで解ける。<br>
+具体的には、\(t=N,N-1,...,1\)について、順に以下の手順を行う。<br>
+・ビット列Aについてt番目に1がある箇所を\(a_t\)文字目とする。同様にしてビット列Bでt番目に1がある場所と、Cでt番目に1がある場所を\(b_t\)文字目、\(c_t\)文字目とする。<br>
+・\(a_t,b_t,c_t\)のうち、たがいに等しいものが1つでもあれば、\(x_t\)をその等しい値にする。すべて異なる場合は、最大値でも最小値でもない値（つまり真ん中の大きさの値）を\(x_t\)とする。<br>
+上記手順を繰り返して定まった\(x_1,x_2,...,x_N\)について、長さ\(2N\)のビット列\(X\)を以下の様に定める。<br>
+・ビット列(\X\)の\(x_1,x_2,...,x_N\)文字目はすべて1である。<br>
+・ビット列\(X\)の\(x_1,x_2,...,x_N\)文字目でない文字はすべて0である。<br>
+このように定めたビット列\(X\)が求めるもののうち1つである。<br>
+<br>
+この方法が正当である理由を軽く説明する。<br>
+まず\(x_1,x_2,...,x_N\)の中に等しい値がないということを示す必要がある。<br>
+これは非自明だが、それほど難しくなく、しかし面倒ではあるので一部だけ示して証明指針の例とする。<br>
+仮に\(a_t < b_t < c_t\)かつ\(x_t = x_{t-1}\)だったとする。<br>
+\(x_{t-1}\)は\(a_{t-1},b_{t-1},c_{t-1}\)の少なくともいずれかと等しいはずである。<br>
+もし\(x_{t-1} = b_{t-1}\)なら\(b_{t-1} = b_{t}\)になってしまい矛盾。<br>
+\(x_{t-1} = a_{t-1}\)だとすると、\(b_{t-1} < a_{t-1} < c_{t-1}\)または\(c_{t-1} < a_{t-1} < b_{t-1}\)のいずれかが成り立つ。<br>
+仮に\(b_{t-1} < a_{t-1} < c_{t-1}\)だったとすると(a_t < b_t = a_{t-1}\)となって矛盾。<br>
+そちらでない方だったとしても、\(c_t\)に関する大小関係に関して矛盾する。<br>
+これ以外の場合についても、同様に大小関係に矛盾を導くことで証明ができる。<br>
+数直線などを書いてみると分かりやすい。<br>
+<br>
+求める文字列の1つを\(Y\)とする。<br>
+まず、各文字列のt番目にある1は、最終的にスワップ移動で\(\Y\)のt文字目にある1と同じ場所に移動するのが最小の移動手順になる。<br>
+これは\(t=N\)としてみると明らかで、わざわざ前の方にある1を持ってくるより早い手順を確実に見つけられる。後は\(t=N-1,...,1\)について帰納的に同じことをやれば分かる。<br>
+こう考えると、\(Y\)のt番目の1はどこにあるのが最も移動回数を減らせるか、という議論に帰着できる。<br>
+この時、上記手順の等しいものがあるときは、残った1つだけを移動させて来るのが最も移動回数が少なくなるし、そうでないなら、3つのうち真ん中にある場所へ残り2つを移動するのが最も移動回数が少なくなる（直観的に明らかだが、これもやはりそうでない場合にもっと良い結果が得られることが示せる）。<br>
+<br>
+上記の手順は、ビット列A,B,Cに対して長さ2Nの線形探索を行って1の箇所をピックアップしたのち、N個の1の箇所の組について先の条件で\(x_t\)を特定し、最後にその情報をもとにビット列\(X\)を復元するので、全体として定数回長さ\(2N\)の列を走査することになる。<br>
+よって時間計算量も\(O(N)\)程度で済み、充分高速だろう。<br>
+実装例は以下の通り。<br>
+<pre><code class="language-python">
+N = int(input())
+A = input()
+B = input()
+C = input()
+
+stA = []
+stB = []
+stC = []
+for i in range(2 * N):
+    if A[i] == "1":
+        stA.append(i)
+    if B[i] == "1":
+        stB.append(i)
+    if C[i] == "1":
+        stC.append(i)
+
+stX = []
+dist = 0
+# 基本的に後ろから順にみて行って、都度距離が最小になるように選ぶのが最善
+# 同じ位置が2度選ばれることはない
+while stA and stB and stC:
+    a = stA.pop()
+    b = stB.pop()
+    c = stC.pop()
+    # 3つのうち少なくとも1つが等しいとき
+    if a == b or b == c or c == a:
+        # 等しいやつと残りのやつとの距離を答えに足す
+        if a == b:
+            stX.append(a)
+            dist += abs(c - a)
+        elif b == c:
+            stX.append(b)
+            dist += abs(a - b)
+        else:
+            stX.append(c)
+            dist += abs(b - c)
+    #全部違うとき
+    else:
+        #真ん中の値に合わせて、端同士の差を取る
+        if a != min(a, b, c) and a != max(a, b, c):
+            stX.append(a)
+            dist += abs(c - b)
+        elif b != min(a, b, c) and b != max(a, b, c):
+            stX.append(b)
+            dist += abs(a - c)
+        else:
+            stX.append(c)
+            dist += abs(a - b)
+
+answer = ["0" for _ in range(2 * N)]
+for i in range(N):
+    answer[stX[i]] = "1"
+print(dist)
+print("".join(answer))
+</code></pre>
+2文字列同士の距離（つまりスワップ移動を繰り返して一致させられる最小の回数）を求める方法を考えていたら、後ろから決めていけばよい、というのは比較的すぐに分かった。<br>
+先の基準で決めて良いのかどうかの確信を得るのに5分くらい考えて、たぶん行けるだろうと判断して実装した。<br>
+<br>
+フェルマー点といえば、三角形の各頂点からその点へのユークリッド距離の和が最小になる点で、まさに今回の問題でスワップで移り変わるための最小操作回数を距離と見るならピッタリな比喩と言えるだろう。<br>
+<br>
+水diff以上の人しか参加できないコンテストにおける茶diffってどんなもんで、Atcoder Ploblemsにおけるdifficulityにはどれくらいの意味があるんだ……。<br>
+<a href="index.html">問題一覧へ</a>
+</div>
+</body>
+
+<footer>
+  <small>
+  このWebサイトの文章はCC-BY 4.0ライセンスのもとで公開されています。<br>
+  ただし、数式の表示についてはMathJax(Apache License 2.0)を利用しており、<br>
+  コード部の表示はPrism.js(MIT License)を利用しております。
+  </small>
+</footer>
