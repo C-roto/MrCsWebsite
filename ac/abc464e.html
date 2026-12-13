@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="ja">
+
+<head>
+ <!-- 基本CSS-->
+  <link rel = "stylesheet" href = "../css/novelcss.css">
+
+  <!-- Prism.js -->
+  <link rel="stylesheet"
+  href="https://cdn.jsdelivr.net/npm/prismjs/themes/prism.css">
+  <script defer
+  src="https://cdn.jsdelivr.net/npm/prismjs/prism.js"></script>
+  <script defer
+  src="https://cdn.jsdelivr.net/npm/prismjs/components/prism-python.min.js"></script>
+
+  <!-- MathJax -->
+  <script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js"></script>
+
+  <meta charset="UTF-8">
+  <title>QLTのサイト</title>
+  <meta name="description" content="なんかまあ、書いてみますか">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+</head>
+
+<header>
+<h1><a href = "../">QLTの勉強ノート</a></h1>
+<nav>
+<ul>
+    Atcoderの解説&nbsp;
+    <a href="../yc/">yukicoderの解説</a> &nbsp;
+    <a href="../others/">その他のお勉強</a> &nbsp;
+</ul>
+</nav>
+</header>
+
+<body>
+<div class = "main">
+<h1>ABC464E Fill-Rect Query</h1>
+問題文は<a href="https://atcoder.jp/contests/abc464/tasks/abc464_e">こちら</a>から。<br>
+長方形の盤面の、左上から特定のマスまでの小長方形に文字を埋めていき、最終的な盤面を求める問題。<br>
+<br>
+クエリを逆順に処理すればよいと気づけば早い（各マスについて、最後に処理されたタイミングによって、最終的にそのマスに入るべき文字が分かるから）。<br>
+盤面のすべての文字を未確定に設定したうえでクエリをすべて先読みし、読み取った順とは逆順に以下のように処理していく。<br>
+・右下として指定されたマス(r,c)に入るべき文字が未確定ではない場合（つまりどの文字が入るか既に確定している場合）、(1,1)を左上、(r,c)を右下とする長方形の中に更新の対象となるマスはない。<br>
+（→もしそんなマスがあったとすると、\(r \leqq R, c \leqq C\)なるマス(R,C)が存在して(r,c)に対して処理する前に(R,C)を右下とする長方形領域を更新していることになるが、その場合(r,c)を右下とする長方形の更新領域をすべて覆っていることになるので矛盾する)。<br>
+・そうでないなら更新すべきマスは少なくとも1つ以上あるので、処理する。<br>
+→\(i=r,r-1,...,1\)の順番に見ていく。<br>
+→もしマス(i,c)がすでに確定していたら、(i,c)を右下とする長方形領域はすべて文字が確定しているので、それ以上処理しない。<br>
+→マス(i,c)が確定してないなら、\(j=c,c-1,...,1\)の順にマス(i,j)を見て、マス(i,j)が未確定なら指定された文字を埋め、確定済みのマスに当たったら次のiを処理する。<br>
+<br>
+この方法が正当になるのは、すでに塗られた任意のマスについて、左上を(1,1)、そのマスを右下とする長方形領域のマスがすでに塗られていることから説明できる。<br>
+この事実自体は証明が要るが、まあ、明らかとしても良いレベルな気がする。<br>
+この方法では、更新されるべきマスはすべて適切に更新されるし、未更新のマスは"A"にしておけば問題ない。走査の過程で既に更新済みのマスに触れることもあるが、クエリ全体で大した回数にはならないだろう。<br>
+更新の過程であるマスが確定後に2回以上(ちょうどX回とする)触れられるとすると、そのマスを右下にした指定が少なくともX-1回あるが、このクエリはその1回のチェックのみで終わる。よって、これらの更新に関しての時間計算量はクエリ全体で\(O(Q)\)程度とみなせる。<br>
+最後だけもしかするとそこを含むより大きい長方形領域の更新かもしれないが、それでもそのマスと、それよりも上にあるマスが高々何回か触れられるだけで、しかもその後それらのマスに触れられることはない。よって、各マスについて高々1回ずつ触れられる可能性があるだけなので、時間計算量はクエリ全体で\(O(HW)\)程度になる。<br>
+以上より、時間計算量はほぼ\(O(HW+Q)\)程度と見なせて、充分に高速だろう。<br>
+実装例は以下の通り。<br>
+<pre><code class="language-python">
+H, W, Q = list(map(int,input().split()))
+queries = []
+for _ in range(Q):
+    queries.append(list(input().split()))
+
+G = [ ["a" for _ in range(W)] for __ in range(H)]
+# クエリを逆順処理
+while queries:
+    r, c, letter = queries.pop()
+    r = int(r) - 1
+    c = int(c) - 1
+    # 右下が未確定の場合、かつその場合に限り埋めるべき未確定マスがある
+    if G[r][c] == "a":
+        # 下の方から順に、[1,c]の範囲を輪切りにしていく
+        # 輪切りにした範囲が全部埋まってたら=右端が埋まってたらそれより上も全部埋まってる
+        # →この処理で時間計算量を減らしている
+        for i in range(r, -1, -1):
+            if G[i][c] != "a":
+                break
+            # 輪切りにした範囲の未確定部分を右から順に埋めていく
+            for j in range(c, -1, -1):
+                if G[i][j] == "a":
+                    G[i][j] = letter
+                    continue
+                break
+
+# 最後まで未確定だった場所は全部"A"で埋める
+for i in range(H):
+    for j in range(W):
+        if G[i][j] == "a":
+            G[i][j] = "A"
+
+for i in range(H):
+    print("".join(G[i]))
+</code></pre>
+最後に更新された列と行をメモしておき、そこと比べて大きければ……みたいな条件を最初に考えた。<br>
+だが、この場合だと最大更新されたr,cの値よりも小さいr,cの値を持つマスで、かつ未更新のマスが生まれることに気が付いたのでやめた（例えば(1,100)→(100,1)みたいに更新した後(50,50)をやろうとすると上手く行かない。キノコの傘の下を更新しようとすると上手く行かない、みたいな捉え方をしていた）。<br>
+なので別の方法を検討した結果、今右下として指定されたマスが未更新かつその時に限って更新が必要なマスが、指定の長方形領域の中にあるということが分かって、それで解けた。<br>
+終わってみると大したことなかったけど、更新条件や回数を減らそうという気持ちをちゃんと持つ必要があったなあという感じ。<br>
+<a href="index.html">問題一覧へ</a>
+</div>
+</body>
+
+<footer>
+  <small>
+  このWebサイトの文章はCC-BY 4.0ライセンスのもとで公開されています。<br>
+  ただし、数式の表示についてはMathJax(Apache License 2.0)を利用しており、<br>
+  コード部の表示はPrism.js(MIT License)を利用しております。
+  </small>
+</footer>
