@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="ja">
+
+<!DOCTYPE html>
+<html lang="ja">
+
+<head>
+ <!-- 基本CSS-->
+  <link rel = "stylesheet" href = "../css/novelcss.css">
+
+  <!-- Prism.js -->
+  <link rel="stylesheet"
+  href="https://cdn.jsdelivr.net/npm/prismjs/themes/prism.css">
+  <script defer
+  src="https://cdn.jsdelivr.net/npm/prismjs/prism.js"></script>
+  <script defer
+  src="https://cdn.jsdelivr.net/npm/prismjs/components/prism-python.min.js"></script>
+
+  <!-- MathJax -->
+  <script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js"></script>
+
+  <meta charset="UTF-8">
+  <title>QLTのサイト</title>
+  <meta name="description" content="なんかまあ、書いてみますか">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+</head>
+
+<header>
+  <h1><a href = "../">QLTの勉強ノート</a></h1>
+  <nav>
+    <ul>
+      Atcoderの解説&nbsp;
+      <a href="../yc/">yukicoderの解説</a> &nbsp;
+      <a href="../others/">その他のお勉強</a> &nbsp;
+    </ul>
+  </nav>
+</header>
+
+<body>
+<div class = "main">
+<h1>ABC488D Moving Rooms</h1>
+問題文は<a href="https://atcoder.jp/contests/abc488/tasks/abc488_d">こちら</a>から。<br>
+部屋を動いて動いて合流できるかを確かめる問題。<br>
+<br>
+ふにゃふにゃと概要についてのみとりあえず説明してみる。<br>
+<br>
+今いる部屋から同じ部屋へ移動することも、部屋間を移動したと見なすことにする。<br>
+どの部屋にいる人も、必ず別の部屋に移動するわけなので、途中で移動できなくなる人ができなくなることはない。<br>
+したがってどの人も好きなだけ部屋間を移動することができ、特に\(N + 1\)回部屋を移動すると、鳩の巣原理から、どの人についても2度以上通っている部屋が必ず1つ存在することになる。<br>
+これはつまり、部屋を頂点、部屋同士の移動ルールを有向グラフとするような有向グラフについて、どの頂点から出発しても、最終的にはいずれかの有向閉路(ここではサイクルと呼ぶことにする)の中を回ることになる。<br>
+<br>
+先の有向グラフは特にfunctional graphであり、このタイプのグラフはいくつかのサイクルに対して、サイクルを構成するいくつかの頂点に、その頂点に向かって伸びていく有向辺を持った木がぶら下がっているような形になっている。<br>
+明らかにサイクル同士の部屋を始点とする人たちは、どれだけ移動してもそれぞれ別の部屋を規則的に合流せず回るだけである。<br>
+サイクルにくっついている木を始点とする人たちは、いつかサイクルに合流してサイクル内を回っている人のいずれか1人と合流することになる。<br>
+よって、サイクル内を回っている各人について、サイクル外の誰と最終的に合流するか分かれば、最終的に同じ部屋になる人たちの組み合わせが分かり、この問題を解くことができる。<br>
+<br>
+サイクルの検出は未探索頂点からのdfs等で簡単に分かる。<br>
+サイクル内の各頂点に対して、もしサイクル外から流入している有向辺があった場合（つまりその頂点を根として木がぶら下がっていた場合）、辺を逆向きに張りなおした有向グラフを辿っていき、木の中の各頂点が根からどれくらいの距離にあるのかを出せばよい。<br>
+後は距離の最大値だけ、逆辺を張ったグラフ内のサイクルを辿っていき、サイクル内のあるグラフへ\(d\)回の移動で到達できるものと、木内の距離\(d\)の点同士とを合流させればよい。<br>
+これはサイクルに含まれていない頂点の個数の定数倍の計算回数で解けるので、時間計算量は\(O(N)\)程度で抑えられる。<br>
+実装例は以下の通り。<br>
+<br>
+<pre><code class="language-python">
+import collections
+
+def cycledetect(u):
+    route = []
+    finded = set()
+    while u not in finded:
+        if u in cycleed:
+            return []
+        finded.add(u)
+        check[u] = 1
+        route.append(u)
+        u = P[u]
+    res = []
+    goal = u
+    while route[-1] != goal:
+        res.append(u)
+        u = route.pop()
+    res.append(u)
+    return res
+
+def bfs(u, Idx, cp):
+    res = dict()
+    que = collections.deque([])
+    for v in revP[u]:
+        if v not in cycleed:
+            que.append((v, 1))
+    while que:
+        q, d = que.popleft()
+        t = (Idx + d) % len(cycles[cp])
+        if cycles[cp][t] not in res:
+            res[cycles[cp][t]] = set([q])
+        else:
+            res[cycles[cp][t]].add(q)
+        for p in revP[q]:
+            if p not in cycleed:
+                que.append((p, d + 1))
+    return res
+
+N = int(input())
+P = list(map(int,input().split()))
+P = [ P[i] - 1 for i in range(N)]
+revP = [ set() for _ in range(N)]
+for i in range(N):
+    revP[P[i]].add(i)
+check = [ -1 for _ in range(N)]
+# どれかのサイクルに含まれる頂点
+cycleed = set()
+
+# サイクルに含まれれている頂点と、サイクルを全ピックアップ
+cycles = []
+for i in range(N):
+    if check[i] == -1:
+        cycle = cycledetect(i)
+        if len(cycle) > 0:
+            for c in cycle:
+                cycleed.add(c)
+            cycles.append(cycle)
+
+D = dict()
+# サイクルを構成する頂点のうち、サイクル以外から辺が流入してきているものについて逆辺を辿る
+for i in range(len(cycles)):
+    idx = 0
+    for c in cycles[i]:
+        if len(revP[c]) > 1:
+            for k, v in bfs(c, idx, i).items():
+                if k not in D:
+                    D[k] = v
+                else:
+                    for p in v:
+                        D[k].add(p)
+        idx += 1
+
+answer = 0
+for x in D.values():
+    v = len(x)
+    answer += (v + 1) * v // 2
+print(answer)
+</code></pre>
+考察の主要部、特に「サイクルに木がぶら下がっていて、サイクル内の頂点をリーダーにすればいいんだ」と気が付くのにはだいぶ時間がかかってしまった。<br>
+無向辺にしたらいわゆる「なもりグラフ」とか「単一閉路グラフ」とか呼ばれてるグラフに近い形になるなあ、ってのは考えたこともなかった。<br>
+それに加えて実装が重かったなあとも。コンテスト本番だったら解けてない気がする。<br>
+<br>
+最近のD問題の中ではかなりヘビーな方なんじゃないだろうか。「気づけば一発」みたいな系統ともまた違うし。<br>
+<br>
+<a href="index.html">問題一覧へ</a>
+</div>
+</body>
+
+<footer>
+  <small>
+  このWebサイトの文章はCC-BY 4.0ライセンスのもとで公開されています。<br>
+  ただし、数式の表示についてはMathJax(Apache License 2.0)を利用しており、<br>
+  コード部の表示はPrism.js(MIT License)を利用しております。
+  </small>
+</footer>
