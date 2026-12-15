@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="ja">
+
+<head>
+ <!-- 基本CSS-->
+  <link rel = "stylesheet" href = "../css/novelcss.css">
+
+  <!-- Prism.js -->
+  <link rel="stylesheet"
+  href="https://cdn.jsdelivr.net/npm/prismjs/themes/prism.css">
+  <script defer
+  src="https://cdn.jsdelivr.net/npm/prismjs/prism.js"></script>
+  <script defer
+  src="https://cdn.jsdelivr.net/npm/prismjs/components/prism-python.min.js"></script>
+
+  <!-- MathJax -->
+  <script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js"></script>
+
+  <meta charset="UTF-8">
+  <title>QLTのサイト</title>
+  <meta name="description" content="なんかまあ、書いてみますか">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+</head>
+
+<header>
+<h1><a href = "../">QLTの勉強ノート</a></h1>
+<nav>
+<ul>
+    Atcoderの解説&nbsp;
+    <a href="../yc/">yukicoderの解説</a> &nbsp;
+    <a href="../others/">その他のお勉強</a> &nbsp;
+</ul>
+</nav>
+</header>
+
+<body>
+<div class = "main">
+<h1>ABC121D XOR World</h1>
+問題文は<a href="https://atcoder.jp/contests/abc121/tasks/abc121_d">こちら</a>から。<br>
+指定された値から指定された値までのxorを取る問題。<br>
+<br>
+幾つかの補題を証明すれば、答えのコード自体を理解することは容易い。<br>
+なお、ビット単位XOR演算が結合性を満たし、べき等、可換であることは認める。<br>
+補題1　\(f(A,B) = f(0,A - 1) \xor f(0,B)\)である。<br>
+【証明】<br>
+\(f(A, B) = A \xor (A + 1) \xor ... \xor B\)<br>
+\(= (0 \xor 0) \xor (1 \xor 1) \xor ... ((A - 1) \for (A - 1)) \xor A \xor ... \xor B\)<br>
+\(= (0 \xor 1 \xor ... \xor (A - 1)) \xor (0 \xor 1 \xor ... \xor B)\)<br>
+\(= f(0, A - 1) \xor f(0, B)\)<br>
+<br>
+<br>
+補題2　\(Xが4で割って3余る整数のとき、f(0,X) = 0\)である。<br>
+【証明】<br>
+\(X\)に関する数学的帰納法で示す。\(X = 3\)のとき、\(f(0, 3) = 0 \xor 1 \xor 2 \xor 3 = 0\)。<br>
+\(f(0, X) = 0\)を仮定すると、<br>
+\(f(0, X + 4) = f(0, X) \xor (X + 1) \xor (X + 2) \xor (X + 3) \xor (X + 4)\)
+\(= (X + 1) \xor (X + 2) \xor (X + 3) \xor (X + 4)\)<br>
+ここで、\(X + 1\)は4で割り切れる整数である。<br>
+したがって、2進法表記での、末尾2桁を除く数の並びを\(A\)と書く(例えば2進数\(110100\)の場合、\(A=1101\)のような感じ)と、\(X + 1\)の2進法表記は\(A00\)と与えられる。<br>
+同様に\(X + 2, X + 3, X + 4\)の2進法表記は\(A01, A10, A11\)と与えられる。<br>
+これらのビット単位XORを計算すると、\(A\)の部分は4回同じものが出てきて0になり、下2桁は\(00,01,10,11\)のビット単位XORと同じで0になる。<br>
+よって\(f(0, X + 4) = 0\)であると分かる。<br>
+<br>
+以上を踏まえて考える。<br>
+補題1から\(f(A, B) = f(0, A - 1) \xor f(0, B)\)である。<br>
+\(f(0, A - 1)\)は\(A \geqq 4\)において、\(A - 1\)以下で4で割って3余る最大の整数を\(A'\)としたときに、\(f(0, A - 1) = f(0, A') + f(A' + 1, A - 1)\)と書け、補題2からこれは\(f(A' + 1, A - 1)\)の値と等しい。<br>
+\(f(A' + 1, A - 1)\)は高々3つの整数のビット単位XORであるから、計算は容易い。<br>
+\(A \leqq 3\)の場合であれば、そもそも\(f(0, A - 1)\)は高々3つの整数のビット単位XORである。<br>
+よって、\(A\)の値によらず\(f(0, A - 1)\)を計算することは高々3つの整数のビット単位XORとして計算できる(実装例では具体的にXORを計算した後の値を返すように書いている)。<br>
+これは\(f(0, B)\)に対しても同じことが言える。<br>
+以上より、\(f(0, A - 1) \xor (0, B)\)の計算には、A,Bのうち2進数での桁数が多い方の桁数の定数倍程度の時間がかかると考えられ、およそ時間計算量\(O(\log_{}{max(A, B)})\)程度がかかる。<br>
+これは適切に実装すれば制約下で充分高速である(普段だったらビット単位XORの計算量は雑に定数時間とみなすか、あるいはそう仮定して全体の時間計算量を求めがちだが、今回は丁寧に書いてもそんな大変じゃないので書いてみた)。<br>
+実装例は以下の通り。<br>
+<pre><code class="language-python">
+def one_to_xor(x):
+    if x % 4 == 0:
+        return x
+    elif x % 4 == 1:
+        return 1
+    elif x % 4 == 2:
+        return x + 1
+    return 0
+
+A, B = list(map(int,input().split()))
+print(one_to_xor(A - 1) ^ one_to_xor(B))
+</code></pre>
+考察が9割9分で、実装が0割1分程度の問題。<br>
+当たり前だがAからBまでforを回してxorを取ってたんじゃ間に合わないわけだから、工夫が必要になる。<br>
+メモに起こしたりすると、0からのxorをA,Bそれぞれで取って、その後にそれぞれの結果に対しxorするっていうのは自然に思いついた。<br>
+ついでに2のべき乗-1などのときに規則的にxorが0になることが予想できた。が、この段階でもまだ時間計算量は大して減らない。<br>
+その後は愚直に計算するコードを書いて走らせ、2進数表記をじーっと眺めたことで4で割ったときの剰余に着目することを思いついた。<br>
+下2桁が常に11→つまり4で割った余りが3、という流れで気が付いたが、10進数表記だけを眺めても公差4の等差数列が見つかるはずだから、いずれにせよ簡単ではあるだろう。<br>
+とにかく手を動かして見つけて考えろってタイプの問題か。<br>
+<a href="index.html">問題一覧へ</a>
+</div>
+</body>
+
+<footer>
+  <small>
+  このWebサイトの文章はCC-BY 4.0ライセンスのもとで公開されています。<br>
+  ただし、数式の表示についてはMathJax(Apache License 2.0)を利用しており、<br>
+  コード部の表示はPrism.js(MIT License)を利用しております。
+  </small>
+</footer>
