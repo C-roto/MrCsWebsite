@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="ja">
+
+<!DOCTYPE html>
+<html lang="ja">
+
+<head>
+ <!-- 基本CSS-->
+  <link rel = "stylesheet" href = "../css/novelcss.css">
+
+  <!-- Prism.js -->
+  <link rel="stylesheet"
+  href="https://cdn.jsdelivr.net/npm/prismjs/themes/prism.css">
+  <script defer
+  src="https://cdn.jsdelivr.net/npm/prismjs/prism.js"></script>
+  <script defer
+  src="https://cdn.jsdelivr.net/npm/prismjs/components/prism-python.min.js"></script>
+
+  <!-- MathJax -->
+  <script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js"></script>
+
+  <meta charset="UTF-8">
+  <title>QLTのサイト</title>
+  <meta name="description" content="なんかまあ、書いてみますか">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+</head>
+
+<header>
+  <h1><a href = "../">QLTの勉強ノート</a></h1>
+  <nav>
+    <ul>
+      Atcoderの解説&nbsp;
+      <a href="../yc/">yukicoderの解説</a> &nbsp;
+      <a href="../others/">その他のお勉強</a> &nbsp;
+    </ul>
+  </nav>
+</header>
+
+<body>
+<div class = "main">
+<h1>ARC219A Similarity</h1>
+問題文は<a href="https://atcoder.jp/contests/arc219/tasks/arc219_a">こちら</a>から。<br>
+与えられた複数のバイナリ列に対し、どれとも1文字以上一致するようなバイナリ列を1つ見つける問題。<br>
+<br>
+各バイナリ列について、その列の0を1に、1を0に変換した後の列を考えると、この列は変換前の列とどの1文字も一致していない。逆に、そうでない列はどこか1文字以上が一致する。<br>
+よって、各バイナリ列の0と1を逆転させたものを考え、それらのものと一致しない長さ\(M\)のバイナリ列が1つでもあればそれが答えになる。1つもなければ’No’。<br>
+条件を満たすバイナリ列があるか否かの判別は、もとのバイナリ列たちの集合が長さ\(M\)のバイナリ列としてあり得るものすべてを列挙していたならば「ない」で、そうでなければ「ある」でよい。<br>
+バイナリ列の反転は、そのバイナリ列を2進数と見なして\(\2^M-1\)から引き算すればよいだろう。<br>
+時間計算量は各バイナリ列を2進数に変換したり、変換後の2進数の計算などがネックになって\(O(NM)\)程度で済み、これは多分高速だろう。<br>
+実装例は以下の通り。<br>
+<pre><code class="language-python">
+def ten_exchange(x):
+    res = 0
+    base = 1
+    for i in range(len(x) - 1, -1, -1):
+        if x[i] == "1":
+            res += base
+        base *= 2
+    return res
+
+def binary_exchange(n):
+    res = []
+    for _ in range(M):
+        if n & 1 == 1:
+            res.append('1')
+        else:
+            res.append('0')
+        n //= 2
+    res.reverse()
+    return ''.join(res)
+
+N, M = list(map(int,input().split()))
+
+S = set()
+for _ in range(N):
+    S.add(ten_exchange(input()))
+
+T = set()
+for s in S:
+    T.add(2 ** M - (s + 1))
+
+if len(S) == 2 ** M:
+    print('No')
+else:
+    print('Yes')
+    answer = 0
+    for i in range(N + 2):
+        for t in T:
+            if i == t:
+                break
+        else:
+            answer = i
+            break
+    print(binary_exchange(answer))
+</code></pre>
+どうしても\(2^M\)の例を探索したくなるが、この制約だとできない。<br>
+5分くらい全探索の類例みたいなものしか思いつかなかった。<br>
+「各文字番目で多い方の文字を常に選択していく」とか考えたが、これは例えば\(01,10,11\\)という3つのバイナリ列が与えられたときに解なしと判断してしまうのでダメだ。<br>
+ただ、\(M\)が一定以上大きければその方法でも上手くいきそうなので、そういう方針の実装もありだろう。実際にやってみるとこんな感じだ。<br>
+<pre><code class="language-python">
+def ten_exchange(x):
+    res = 0
+    base = 1
+    for i in range(len(x) - 1, -1, -1):
+        if x[i] == "1":
+            res += base
+        base *= 2
+    return res
+
+def binary_exchange(n):
+    res = []
+    for _ in range(M):
+        if n & 1 == 1:
+            res.append('1')
+        else:
+            res.append('0')
+        n //= 2
+    res.reverse()
+    return ''.join(res)
+
+N, M = list(map(int,input().split()))
+
+S = []
+for _ in range(N):
+    S.append((2 ** M - 1) - ten_exchange(input()))
+
+
+for i in range(2 ** M):
+    for s in S:
+        if i == s:
+            break
+    else:
+        print('Yes')
+        print(binary_exchange(i))
+        break
+else:
+    print('No')
+</code></pre>
+そのうちに「長さ3のバイナリ列としてあり得るもの全部を書き出したらどうなる？」とか考え始め、「全部あるとまずい」とか「ビット反転してみるのありかも」とか思いつき始めたので、全部書き出してみるというのはとりあえず有効かもしれない。<br>
+<br>
+<br>
+<a href="index.html">問題一覧へ</a>
+</div>
+</body>
+
+<footer>
+  <small>
+  このWebサイトの文章はCC-BY 4.0ライセンスのもとで公開されています。<br>
+  ただし、数式の表示についてはMathJax(Apache License 2.0)を利用しており、<br>
+  コード部の表示はPrism.js(MIT License)を利用しております。
+  </small>
+</footer>
