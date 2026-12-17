@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="ja">
+
+<head>
+ <!-- 基本CSS-->
+  <link rel = "stylesheet" href = "../css/novelcss.css">
+
+  <!-- Prism.js -->
+  <link rel="stylesheet"
+  href="https://cdn.jsdelivr.net/npm/prismjs/themes/prism.css">
+  <script defer
+  src="https://cdn.jsdelivr.net/npm/prismjs/prism.js"></script>
+  <script defer
+  src="https://cdn.jsdelivr.net/npm/prismjs/components/prism-python.min.js"></script>
+
+  <!-- MathJax -->
+  <script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js"></script>
+
+  <meta charset="UTF-8">
+  <title>QLTのサイト</title>
+  <meta name="description" content="なんかまあ、書いてみますか">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+</head>
+
+<header>
+<h1><a href = "../">QLTの勉強ノート</a></h1>
+<nav>
+<ul>
+    Atcoderの解説&nbsp;
+    <a href="../yc/">yukicoderの解説</a> &nbsp;
+    <a href="../others/">その他のお勉強</a> &nbsp;
+</ul>
+</nav>
+</header>
+
+<body>
+<div class = "main">
+<h1>ABC325D Printing Machine</h1>
+問題文は<a href="https://atcoder.jp/contests/abc325/tasks/abc325_d">こちら</a>から
+<br>
+印字機に入った商品を可能な限りいっぱい印字する問題。<br>
+<br>
+まず、優先度付きキューを1つ用意し、時刻\(t=1,2,...\)について、以下のことをやっていく。<br>
+・もう印字できる商品が無くなったら終了<br>
+・そうでない場合、今の自分の時刻に印字機の範囲に入る商品すべてをピックアップして、それらが印字機から出る時刻すべてを優先度付きキューに放り込み、ピックアップした商品をリストから削除する。<br>
+・優先度つきキューから要素を1つとりだし、それが今の時刻より以降（今の時刻含む）であるならばその商品に印字して、次の時刻に対する処理を行う。そうでないならば、今取り出した要素を捨てて次の要素を優先度付きキューから取り出す。優先度付きキューが先に空になったら、次の時刻に対する処理を行う。<br>
+この過程で印字されたものの個数が正解である。<br>
+つまり、印字機に入るのが早い順に候補に入れ、出るのが早い順に処理していく貪欲法が正当である。これは、これとは別の印字手順を考えたとき、より早く印字機から抜けるものと交換できる商品は、交換しても悪化しないことから分かる。<br>
+実際に時刻をすべて見ていると時間が大変なことになるので、優先度付きキューが空の時は、次に商品が入る時刻までスキップするのが良いだろう。<br>
+すべての商品を1回ずつ舐めれば終わるので、時間計算量は\(O(N\log_{}{N})\)ぐらいだろうか。<br>
+実装例は以下の通り。<br>
+<pre><code class="language-python">
+import heapq
+
+N = int(input())
+Event = []
+
+for _ in range(N):
+    t, d = list(map(int,input().split()))
+    Event.append((t, t + d))
+
+Event.sort(reverse = True)
+
+# Eventのinが早い順に候補に加えていく
+# 候補の中でoutが最も早いものを見て、OKなら回収、ダメなら次を見る
+# これを候補がすべて処理されるまで見ていく
+now = 1
+answer = 0
+HQ = []
+while Event or HQ:
+    while Event and Event[-1][0] == now:
+        p, q = Event.pop()
+        heapq.heappush(HQ, q)
+
+    if not(HQ):
+        now = Event[-1][0]
+        continue
+
+    z = heapq.heappop(HQ)
+    while HQ and now > z:
+        z = heapq.heappop(HQ)
+    if now <= z:
+        answer += 1
+        now += 1
+print(answer)
+</code></pre>
+イベントソート的な発想が頭に浮かんでからは早かった気がする。<br>
+逆にそれまでは「なんか貪欲手順でよさそうだけど、どういう貪欲手順が良いのか分からない」という感じで、例えば「入るのが早い順」とか「出るのが早い順」とかだけに着目して解答を提出していた。<br>
+両方見れば正当になる、という事実に気が付くのに時間がかかりすぎた。反省。<br>
+<a href="index.html">問題一覧へ</a>
+</div>
+</body>
+
+<footer>
+  <small>
+  このWebサイトの文章はCC-BY 4.0ライセンスのもとで公開されています。<br>
+  ただし、数式の表示についてはMathJax(Apache License 2.0)を利用しており、<br>
+  コード部の表示はPrism.js(MIT License)を利用しております。
+  </small>
+</footer>
