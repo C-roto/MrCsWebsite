@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="ja">
+
+<head>
+ <!-- 基本CSS-->
+  <link rel = "stylesheet" href = "../css/novelcss.css">
+
+  <!-- Prism.js -->
+  <link rel="stylesheet"
+  href="https://cdn.jsdelivr.net/npm/prismjs/themes/prism.css">
+  <script defer
+  src="https://cdn.jsdelivr.net/npm/prismjs/prism.js"></script>
+  <script defer
+  src="https://cdn.jsdelivr.net/npm/prismjs/components/prism-python.min.js"></script>
+
+  <!-- MathJax -->
+  <script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js"></script>
+
+  <meta charset="UTF-8">
+  <title>QLTのサイト</title>
+  <meta name="description" content="なんかまあ、書いてみますか">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+</head>
+
+<header>
+<h1><a href = "../">QLTの勉強ノート</a></h1>
+<nav>
+<ul>
+    Atcoderの解説&nbsp;
+    <a href="../yc/">yukicoderの解説</a> &nbsp;
+    <a href="../others/">その他のお勉強</a> &nbsp;
+</ul>
+</nav>
+</header>
+
+<body>
+<div class = "main">
+<h1>ABC136E Max GCD</h1>
+問題文は<a href="https://atcoder.jp/contests/abc136/tasks/abc136_e">こちら</a>から。<br>
+整数列の各要素の1つを足して1つを引く操作を一定以下の回数繰り返して、全体を割ることができる最大の数を調べる問題。<br>
+<br>
+まず、数列全体の総和は操作1回につき変わらないことと、すべての要素がある整数\(n\)で割り切れる時、全体も\(n\)の倍数になっていることが必要であることを考えると、数列全体の総和\(S\)の約数が答えの候補になる。<br>
+\(S\)の各約数\(d\)について、数列の各要素がすべて\(d\)の倍数になるには最低何回の操作が必要かを考える。<br>
+これは、足すことによって\(d\)の倍数に近づける方が早いか、引くことによって\(d\)の倍数に近づける方が早いかを各要素について考えていき、「足すことによって\(d\)の倍数に近づける方が早いものの操作回数の総和」と「引くことによって\(d\)の倍数に近づける方が早いものの操作回数の総和」が等しくなるところの操作回数が答えになる。<br>
+厳密にはそのような箇所がただ1カ所だけ存在することを示す必要がある。まあ、小さい順にいつか入れ替えて行けばどこかでうまくいく気はするが、細かい証明には立ち入らない(これを書いているときに時間の余裕がなかったので、細かい議論に立ち入っている余裕がなかったとも。時間があるときに証明を書き下せればよいかな～の気持ち)。<br>
+時間計算量は\(d(N)\)で\(N\)の正の約数の個数を表すと、\(O(d(sum(A)N)\)程度だろうか。まあ、充分に高速だろう。<br>
+実装例は以下の通り。<br>
+<pre><code class="language-python">
+def devidors(n):
+    res = []
+    for i in range(1, n + 1):
+        if i ** 2 > n:
+            break
+        if n % i == 0:
+            res.append(i)
+            res.append(n // i)
+    return res
+
+N, K = list(map(int,input().split()))
+A = list(map(int,input().split()))
+D = devidors(sum(A))
+
+answer = 1
+for d in D:
+    devide_count_plus = []
+    devide_count_minus = []
+    for i in range(N):
+        x = A[i] % d
+        devide_count_plus.append(d - x)
+        devide_count_minus.append(x)
+    devide_count_plus.sort()
+    devide_count_minus.sort(reverse=True)
+    # 足して近づける方が早いか、引いて近づける方が早いか
+    # 大きい順にソート→片方の大きい順に片方の小さい順で対応してる
+    for i in range(N - 1):
+        devide_count_plus[i + 1] += devide_count_plus[i]
+    for i in range(N - 1, 0, -1):
+        devide_count_minus[i - 1] += devide_count_minus[i]
+    tmp = 0
+    for i in range(N - 1):
+        if devide_count_plus[i] == devide_count_minus[i + 1]:
+            tmp = devide_count_plus[i]
+    if tmp <= K:
+        answer = max(answer, d)
+print(answer)
+</code></pre>
+\(S\)の約数を考えればよい、まではすぐに分かった。
+各\(d\)に対して操作の最小回数が何回かを求めるのが大変で、「操作回数最大のものは他の物を操作する過程でどうにかやれるでしょ」みたいなことを考えたが、まあWAになった。実は入力例4がそれだと最小回数になっていないのに通っちゃうので違う。<br>
+そこから色々考えて、何とか通した。考えることは多いが、必要な知識自体は1Qか1Dクラスだろうし、知識レベルが高いというわけでもない。ひらめきと実装の勝負な感じがある。<br>
+<a href="index.html">問題一覧へ</a>
+</div>
+</body>
+
+<footer>
+  <small>
+  このWebサイトの文章はCC-BY 4.0ライセンスのもとで公開されています。<br>
+  ただし、数式の表示についてはMathJax(Apache License 2.0)を利用しており、<br>
+  コード部の表示はPrism.js(MIT License)を利用しております。
+  </small>
+</footer>
