@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="ja">
+
+<!DOCTYPE html>
+<html lang="ja">
+
+<head>
+ <!-- 基本CSS-->
+  <link rel = "stylesheet" href = "../css/novelcss.css">
+
+  <!-- Prism.js -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/prismjs/themes/prism.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/prismjs/prism.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/prismjs/components/prism-python.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/prismjs/components/prism-lisp.min.js"></script>
+  <!-- MathJax -->
+  <script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js"></script>
+
+  <meta charset="UTF-8">
+  <title>QLTのサイト</title>
+  <meta name="description" content="なんかまあ、書いてみますか">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+</head>
+
+<header>
+  <h1><a href = "../">QLTの勉強ノート</a></h1>
+  <nav>
+    <ul>
+      <a href="../ac/">Atcoderの解説</a> &nbsp;
+      <a href="../yc/">yukicoderの解説</a> &nbsp;
+      その他のお勉強 &nbsp;
+    </ul>
+  </nav>
+</header>
+
+<body>
+<h1>この木何の木根基の木</h1>
+<div class = "main">
+こんな問題を考えた。<br>
+<br>
+2以上の整数\(n\)について、関数\(f\)を以下のように定める。<br>
+・\(f(2) = 1\)<br>
+・\(n\)が3以上の整数のとき、\(n - 1\)の相異なる素因数をすべて並べたものを\(q_1, q_2, ..., q_k\)とすると、\(f(n)\)は\(f(q_1), f(q_2), ... , f(q_k)\)のうち最大の値に1を加えた値である。<br>
+<br>
+\(2 \leqq n \leqq 10^6\)の範囲における\(f(n)\)の最大値を\(M\)とする（最大値が定まることの証明は省く）。<br>
+\(2 \leqq n \leqq 10^6\)の範囲において、\(f(n) = M\)となるような\(n\)の総和を求めよ。<br>
+<br>
+どのように解くかにはいろんな方法がありそうである。<br>
+まず、愚直に言われた通り書いてみることにする。\(f\)の定義を見る限り、これはいわゆる再帰関数というやつなので、再帰を使ってこの関数を表現してみる。<br>
+つまり、各\(n\)について、\(n-1\)の素因数を求めて、更にその素因数に対して再帰的に\(f\)の値を求めて……ってのを繰り返せばよい。<br>
+深さに関してメモ化して書くと、こんな感じになる。<br>
+<pre><code class="language-python">
+# 素因数だけ取り出す
+def prime_fact(x):
+    res = []
+    n = x
+    for i in range(2, x + 1):
+        if i ** 2 > x:
+            break
+        if n % i == 0:
+            res.append(i)
+            while n % i == 0:
+                n //= i
+    if n != 1:
+        res.append(n)
+    return res
+
+# 深さを再帰的に計算する
+def depth_tree(n):
+    if n == 2:
+        return 1
+    elif depth_memo[n] != -1:
+        return depth_memo[n]
+    res = 0
+    for p in prime_fact(n - 1):
+        res = max(res, depth_tree(p))
+    depth_memo[n] = res + 1
+    return res + 1
+
+N = int(input())
+depth_memo = [ -1 for _ in range(N + 1)]
+maximum_td_index = []
+maximum_depth = 0
+for n in range(2, N + 1):
+    if maximum_depth < depth_tree(n):
+        maximum_depth = depth_tree(n)
+        maximum_td_index = [n]
+    elif maximum_depth == depth_tree(n):
+        maximum_td_index.append(n)
+print(maximum_depth)
+print(*maximum_td_index)
+
+print(sum(maximum_td_index))
+</code></pre>
+だが、素因数分解がだいぶネックになってとても3秒には間に合わないというのが実情である。<br>
+素因数分解（正確にはある整数の異なる素因数の1乗同士を掛け合わせたものは根基というらしいので、根基分解とでも言えるか）を毎回行っているとどうにも厳しいわけである。<br>
+<br>
+もう少し考察を深めよう。<br>
+例えば合成数\(N\)について、\(N=pq(p,qは2以上の整数)\)と書けたとすると、\(N\)の素因数は\(p\)または\(q\)の素因数であることがユークリッドの補題より明らかである。<br>
+よって\(N\)の根基は\(p\)と\(q\)の根基の根基になる。<br>
+無論明らかに\(N > p, q\)なので、小さい順にすべての数の根基を求めていけば、既に求めた根基を用いて、新しい数の根基を求めることができるのである。<br>
+つまり、根基もまた再帰的に求めることが可能なのである。<br>
+<br>
+また、\(10^6\)以下の正の整数の根基は、素因数を8個以上含まない（\(2 \times 3 \times 5 \times ... \times 19 > 10^6\)で、19は小さい方から8番目の素数であるため）。<br>
+したがって、根基同士をかけ合わせる操作を集合の併合操作と捉えると、\(7 \times 7\)回程度の計算で終わる。<br>
+<br>
+素数の場合だけ予めふるい分けておくなどして、合成数に対してだけこの操作を行うように工夫すると充分に早くこの操作を行うことができる。<br>
+計算量の見積もりは少し難しいが、例えばすべての合成数は自身の正の平方根以下の素因数を必ず1つは持つことや、一定の範囲内で\(2,3,5,7\)を素因数に持つ正の整数が計算上\(\75%\)を超えることなどから、あまり大きな計算量にはならないことが予測できる。<br>
+正直、このコードの計算量については正確に見積もることができなかった。<br>
+（調べた限りメルテンスの定理とかで良い感じの上界を得られる「らしい」ぐらいは分かったが、あんまり理解できていないので一旦詳細は書かないことにする）。<br>
+ただ、根基を求める際の計算について、割れるまで割っていくときの最悪計算回数についてざっくりの見積もりは可能である。ある数nの根基を求める際には、nを割り切ることができる最小の素数が見つかるまで試しに割ってみているので、単純に考えて\(n \time (nを割り切る最小の素数)\)回あまりを取る計算が挟まることになる。<br>
+予め素数になるものは除いているので、合成数に対してのみ上記の計算を行う回数を考慮すればよい。<br>
+与えられた\(N\)以下の合成数は必ず\(sqrt{N}\)以下の素因数を持つから、\(\sqrt{N}\)以下のすべての素数\(p\)について、\(N\)以下の整数であって\(p\)を最小の素因数として持つものの個数を数えれば、大体の計算回数は数えられる。<br>
+今のコードを動かすついでに数えてみると、この部分の計算回数は\(17157424 \leqq 2 \times 10^7\)回程度で押さえられることが分かる。単純な四則演算についてこれだけの回数を行ったとしても、それほど時間はかからないことが期待できる。<br>
+他の部分に関しては\(N=10^6\)程度なら、それ以下の素数の列挙は\(O(N\log_{}{\log_{}{N}})\)時間程度で行えることが知られており、木についても素因数の個数は先ほどの議論の通り1桁個数しかないからすぐに計算が終わると考えられる。<br>
+実装例は以下の通り。<br>
+<pre><code class="language-python">
+import time
+
+# n以下の素数を列挙する
+def prime_find(n):
+    is_prime = [ True for _ in range(n + 1)]
+    is_prime[0] = False
+    is_prime[1] = False
+    for i in range(2, n + 1):
+        if is_prime[i]:
+            for j in range(2 * i, n + 1, i):
+                is_prime[j] = False
+    res = set()
+    for i in range(n + 1):
+        if is_prime[i]:
+            res.add(i)
+    return res
+
+# 値xの根基を計算する
+def radical_frac(x):
+    if x in primes:
+        radical_memo[x] = set([x])
+        return set([x])
+    res = set()
+    for i in range(2, x):
+        if x % i == 0:
+            for e in radical_memo[i]:
+                res.add(e)
+            for e in radical_memo[x // i]:
+                res.add(e)
+            radical_memo[x] = res
+            return res
+
+# 木の深さを考える
+def depth_tree(n):
+    if n == 2:
+        depth_memo[2] = 1
+        return 1
+    elif depth_memo[n] != -1:
+        return depth_memo[n]
+    res = 0
+    for p in radical_memo[n - 1]:
+        res = max(res, depth_tree(p))
+    depth_memo[n] = res + 1
+    return res + 1
+
+N = int(input())
+start = time.perf_counter()
+
+depth_memo = [ -1 for _ in range(N + 1)]
+radical_memo = [ set() for _ in range(N + 1)]
+primes = prime_find(N)
+for i in range(2, N + 1):
+    radical_frac(i)
+
+max_depth = 0
+maxdepth_id = []
+for i in range(2, N + 1):
+    if depth_tree(i) > max_depth:
+        max_depth = depth_tree(i)
+        maxdepth_id = [i]
+    elif depth_tree(i) == max_depth:
+        maxdepth_id.append(i)
+
+print(sum(maxdepth_id))
+
+goal = time.perf_counter()
+print((goal - start) * 1000, "ms.")
+</code></pre>
+<br>
+<b>ChatGPT「ちょっと待った。そのメモ化、本当に必要ですか？」</b><br>
+このコードではエラトステネスの篩を用いて素因数分解を行っている。<br>
+このとき、一工夫加えれば「その整数が持つ最小の素因数」が実は分かる。<br>
+素数を見つけたとき、それより後ろのその素数の倍数をすべて消していく操作を行う際に、(まだ未登録であれば)その素数を最小の素因数として登録していけばよい。<br>
+これを使うことによって、根基を計算するのがかなり楽になる。<br>
+まず、根基を求めたい数を\(N\)としたとき、その数の最小の素因数を調べ、それで割れるだけ割る。割り終わった後の結果の数についても、再帰的にこの処理を繰り返していくことによって、根基を求めることができるのである。<br>
+異なる素因数の個数はさっきも確認した通り高々7個程度しかなく、これが\(\log_{}{N}\)回よりずっと少ない回数ずつだけくりかえされると考えると、実質的に1つの数の根基を求めるのにかかる時間計算量は\(O(s(N)\log_{}{N})\)程度と見なせ、\(O(\sqrt{N})\)などと比べると圧倒的に小さい(ただし、s(N)でN以下の整数が持ちうる相異なる素因数の個数の最大値を指すとする)。<br>
+これを使うと、根基は毎回前計算なく\(s(N)\log_{}{N}\)回程度の計算で求まるので、ネックではなくなった。<br>
+<br>
+木の深さを探索するパートについてだが、これはメモ化している都合上、「\(N\)の相異なる素因数の個数」回だけ計算が発生すると考えられるので、これが何回あるかを数える。<br>
+これは各素因数について、それが呼び出される数がいくつあるかという視点で見ると、ざっくり\(\frac{N}{2} + \frac{N}{3} + \frac{N}{5} + ....\)回なので、時間計算量で言うと\(O(\log_{}{\log_{}{N}})\)程度で押さえられることが分かる。<br>
+よって、全体の時間計算量も\(O(N\log_{}{\log_{}{N}})\)程度で押さえられて、だいぶ早いことが期待できる。<br>
+実測も900msとかになって、ありえんはやくなった。<br>
+実装例は以下の通り。<br>
+<pre><code class="language-python">
+import time
+
+# n以下の素数を列挙する
+def find_spf(n):
+    spf = [ -1 for _ in range(n + 1)]
+    for i in range(2, n + 1):
+        if spf[i] == -1:
+            spf[i] = i
+            for j in range(2 * i, n + 1, i):
+                if spf[j] == -1:
+                    spf[j] = i
+    return spf
+
+# 値xの根基を計算する
+def radical_frac(x):
+    res = set()
+    while x != 1:
+        p = spf[x]
+        res.add(p)
+        while x % p == 0:
+            x //= p
+    return res
+
+# 木の深さを考える
+def depth_tree(n):
+    if n == 2:
+        depth_memo[2] = 1
+        return 1
+    elif depth_memo[n] != -1:
+        return depth_memo[n]
+    res = 0
+    for p in radical_frac(n - 1):
+        res = max(res, depth_memo[p])
+    depth_memo[n] = res + 1
+    return res + 1
+
+N = int(input())
+start = time.perf_counter()
+
+depth_memo = [ -1 for _ in range(N + 1)]
+spf = find_spf(N)
+
+max_depth = 0
+maxdepth_id = []
+for i in range(2, N + 1):
+    if depth_tree(i) > max_depth:
+        max_depth = depth_tree(i)
+        maxdepth_id = [i]
+    elif depth_tree(i) == max_depth:
+        maxdepth_id.append(i)
+
+print(max_depth)
+print(sum(maxdepth_id))
+
+goal = time.perf_counter()
+print((goal - start) * 1000, "ms.")
+</code></pre>
+線形篩とかいうのもあるらしく、それを使えば篩の部分は早くなるが、結局全体の時間計算量オーダーは変わらないので、まあこんなところだろう。<br>
+<br>
+ちなみに、素数\(p\)に関して\(f(p)\)を求めるときの再帰木は、Lucas-pratt素数証明木という概念に非常に類似している。ある数が与えられたときにそれが本当に素数であるか検証するのが多項式時間でできるよ、っていうのを証明するために考えられた概念らしいが、調べても日本語に詳しい文献がなく、よく分かっていない。なので本当に、類似概念があるよっていう紹介程度である。<br>
+<br>
+忘れる前に、最初の問題の答えを貼っておこう。<br>
+求める総和は13062573である。<br>
+ちなみに条件を満たす\(N\)は以下の20個である。<br>
+138198,207228,276395,414455,414592,<br>
+552789,621680,621682,621884,633384,<br>
+690986,760080,828909,829178,829183,<br>
+863712,898254,913740,967380,978864<br>
+さらにちなみに\(M=12\)である。<br>
+<br>
+<a href="index.html">一覧へ</a>
+</div>
+</body>
+
+<footer>
+  <small>
+  このWebサイトの文章はCC-BY 4.0ライセンスのもとで公開されています。<br>
+  ただし、数式の表示についてはMathJax(Apache License 2.0)を利用しており、<br>
+  コード部の表示はPrism.js(MIT License)を利用しております。
+  </small>
+</footer>
