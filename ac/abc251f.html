@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="ja">
+
+<head>
+ <!-- 基本CSS-->
+  <link rel = "stylesheet" href = "../css/novelcss.css">
+
+  <!-- Prism.js -->
+  <link rel="stylesheet"
+  href="https://cdn.jsdelivr.net/npm/prismjs/themes/prism.css">
+  <script defer
+  src="https://cdn.jsdelivr.net/npm/prismjs/prism.js"></script>
+  <script defer
+  src="https://cdn.jsdelivr.net/npm/prismjs/components/prism-python.min.js"></script>
+
+  <!-- MathJax -->
+  <script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js"></script>
+
+  <meta charset="UTF-8">
+  <title>QLTのサイト</title>
+  <meta name="description" content="なんかまあ、書いてみますか">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+</head>
+
+<header>
+<h1><a href = "../">QLTの勉強ノート</a></h1>
+<nav>
+<ul>
+    Atcoderの解説&nbsp;
+    <a href="../yc/">yukicoderの解説</a> &nbsp;
+    <a href="../others/">その他のお勉強</a> &nbsp;
+</ul>
+</nav>
+</header>
+
+<body>
+<div class = "main">
+<h1>ABC251F Two Spanning Trees</h1>
+問題文は<a href="https://atcoder.jp/contests/abc251/tasks/abc251_f">こちら</a>から。<br>
+条件を満たすような2つの全域木を見つける問題。<br>
+<br>
+結論だけ言えば、2つの全域木は以下のように作るのが正当である。<br>
+・\(T_1\)について<br>
+頂点1から開始し、dfsを行う。<br>
+dfsの過程で通ったすべての辺を拾うと\(T_1\)になる。
+<br>
+・\(T_2\)について<br>
+頂点1から開始し、bfsを行う。<br>
+bfsの過程で通ったすべての辺を拾うと\(T_2\)になる。
+<br>
+\(T_1\)の部分について直観的に説明する。<br>
+もしこのようにして作られた木のいずれかの辺について、その両端の頂点が祖先-子孫の関係を満たさないとする。<br>
+例えばそれが辺\((u, v)\)であったとして、dfsでは先にuから辿られたとしよう。<br>
+この時、uを辿ったタイミングではvはまだ訪れていない頂点なので、訪れることのできる候補に入っているはずである。よって、uよりも浅い場所にある頂点からvに繋がっているということはあり得ない。<br>
+したがって、uよりも深い場所にある頂点からvに繋がった場合のみ辺\((u,v)\)は拾われないが、これはuの方が祖先で、vの方が子孫になってしまうので矛盾。<br>
+よって、このようにできた全域木は\(T_1\)の条件を満たす。<br>
+<br>
+\(T_2\)の部分について直観的に説明する。<br>
+もしこのようにして作られた木のいずれかの辺について、その両端の頂点が祖先-子孫の関係を満たすとする。<br>
+例えばそれが辺\((u, v)\)であったとする。<br>
+このとき、bfsによって木ができることを認めるとすると、辺\((u,v)\)を追加する前のu,v間の単純パスは一意に定まる。<br>
+その単純パスは、頂点1からの距離が小さくなるようにu,vからそれぞれ頂点1へ遡っていけば見つけられ、合流する頂点を頂点sとすると、uとvはsを根とする部分木の、左と右にそれぞれ位置しているはずである。よって、祖先-子孫の関係ではない。<br>
+<br>
+時間計算量はdfsとbfsを1回ずつ行うわけだから\(O(N+M)\)程度で収まるはずだ。<br>
+実装例は以下の通り。<br>
+<pre><code class="language-python">
+import collections
+import sys
+
+sys.setrecursionlimit(10 ** 7)
+
+def dfs(u):
+    global g1_edges
+    dfs_checked[u] = True
+    for v in G[u]:
+        if not(dfs_checked[v]):
+            g1_edges.append((u, v))
+            dfs(v)
+
+def bfs(u):
+    bfs_checked = [ -1 for _ in range(N)]
+    res = []
+    que = collections.deque([u])
+    bfs_checked[u] = 0
+    while que:
+        q = que.popleft()
+        for p in G[q]:
+            if bfs_checked[p] == -1:
+                bfs_checked[p] = bfs_checked[q] + 1
+                res.append((q, p))
+                que.append(p)
+    return res
+
+N, M = list(map(int,input().split()))
+Edges = []
+G = [ set() for _ in range(N)]
+for _ in range(M):
+    u, v = list(map(int,input().split()))
+    u, v = u - 1, v - 1
+    Edges.append((u, v))
+    G[u].add(v)
+    G[v].add(u)
+
+g1_edges = []
+dfs_checked = [ False for _ in range(N)]
+dfs(0)
+g2_edges = bfs(0)
+
+for u, v in g1_edges:
+    print(u + 1, v + 1)
+for u, v in g2_edges:
+    print(u + 1, v + 1)
+</code></pre>
+色々考えてみたが、bfs木やdfs木と(俗に?)呼ばれている考え方だった。<br>
+比較的近年の問題なので、公式解説もある。これを見てどういう概念なのか、正当性はどうやって保証されるのかは勉強しておきたいところ。<br>
+<a href="index.html">問題一覧へ</a>
+</div>
+</body>
+
+<footer>
+  <small>
+  このWebサイトの文章はCC-BY 4.0ライセンスのもとで公開されています。<br>
+  ただし、数式の表示についてはMathJax(Apache License 2.0)を利用しており、<br>
+  コード部の表示はPrism.js(MIT License)を利用しております。
+  </small>
+</footer>
