@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="ja">
+
+<head>
+ <!-- 基本CSS-->
+  <link rel = "stylesheet" href = "../css/novelcss.css">
+
+  <!-- Prism.js -->
+  <link rel="stylesheet"
+  href="https://cdn.jsdelivr.net/npm/prismjs/themes/prism.css">
+  <script defer
+  src="https://cdn.jsdelivr.net/npm/prismjs/prism.js"></script>
+  <script defer
+  src="https://cdn.jsdelivr.net/npm/prismjs/components/prism-python.min.js"></script>
+
+  <!-- MathJax -->
+  <script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js"></script>
+
+  <meta charset="UTF-8">
+  <title>QLTのサイト</title>
+  <meta name="description" content="なんかまあ、書いてみますか">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+</head>
+
+<header>
+<h1><a href = "../">QLTの勉強ノート</a></h1>
+<nav>
+<ul>
+    Atcoderの解説&nbsp;
+    <a href="../yc/">yukicoderの解説</a> &nbsp;
+    <a href="../others/">その他のお勉強</a> &nbsp;
+</ul>
+</nav>
+</header>
+
+<body>
+<div class = "main">
+<h1>ABC257D Jumping Takahashi 2</h1>
+問題文は<a href="https://atcoder.jp/contests/abc257/tasks/abc257_d">こちら</a>から。<br>
+どこへでもジャンプできるように最低限の訓練をしておく問題。<br>
+<br>
+ジャンプ台\(i\)からジャンプ台\(j\)へ移動するのにかかる最低の\(S_{i,j}\)の値(コスト)を全部求めておく。有向辺をコストの小さい順に並べ、順に追加していき、いずれかの頂点から全頂点へ移動できるかチェックする。<br>
+有向辺は、二分探索の要領で「ここまで追加したら上手くいくか？」という形式でチェックすることができる。気にしているのは追加した辺の中で一番コストが重い辺はどれか？ という話なので、小さい順に辺を追加していくのが正当になるからだ。<br>
+こうすると、最大で\(2\log_{}{N}\)回程度検証のループを回せば答えが出せる。<br>
+各回の上手くいくかどうかのチェックは、愚直に各頂点からbfsするなりして全体を移動できるかチェックすればよい。<br>
+こうすると、辺の数が最大\(O(N^2)\)本であることを鑑みて、1回あたりのチェックに最悪\(O(N^3)\)時間がかかる。これを\(O(\log_{}{N})\)回やるので、最悪時間計算量は\(O(N^3\log_{}{N})\)程度になり、この制約下なら許容範囲だろう。<br>
+実装例は以下の通り。<br>
+<pre><code class="language-python">
+import collections
+
+def bfs(u):
+    checked = [ False for _ in range(N)]
+    checked[u] = True
+    que = collections.deque([u])
+    while que:
+        q = que.popleft()
+        for p in G[q]:
+            if not(checked[p]):
+                checked[p] = True
+                que.append(p)
+
+    for i in range(N):
+        if not(checked[i]):
+            return False
+    return True
+
+def manhhatandist(x_1, x_2, y_1, y_2):
+    return abs(x_1 - x_2) + abs(y_1 - y_2)
+
+def my_ceil(x, y):
+    if x % y == 0:
+        return x // y
+    else:
+        return x // y + 1
+
+def set_union(x, y):
+    for e in y:
+        x.add(e)
+
+N = int(input())
+Jump = []
+for _ in range(N):
+    Jump.append(list(map(int,input().split())))
+
+Edges = []
+for i in range(N):
+    for j in range(N):
+        if i == j:
+            continue
+        d = manhhatandist(Jump[i][0], Jump[j][0], Jump[i][1], Jump[j][1])
+        Edges.append((i, j, my_ceil(d, Jump[i][2])))
+
+Edges.sort(key = lambda x: x[2])
+Lo = 0
+Hi = N * (N - 1)
+answer = 10 ** 10
+while Lo < Hi:
+    Mid = (Lo + Hi) // 2
+    G = [ [] for _ in range(N)]
+    tmp = 0
+    for i in range(Mid):
+        p, q, d = Edges[i]
+        G[p].append(q)
+        tmp = max(tmp, d)
+    for i in range(N):
+        if bfs(i):
+            Hi = Mid
+            answer = min(answer, tmp)
+            break
+    else:
+        Lo = Mid + 1
+print(answer)
+</code></pre>
+最初\(S\)に対する二分探索を考えていたが、辺の追加本数に関する二分探索の方が自然かなと思ってそっちにした(あとSについての二分探索は書いてる途中に頭が混乱し始めてミス連発した)。<br>
+検証フェーズが難しくて、楽をしようと思って色々考えたけど、\(O(N^3)\)時間でも全然いけることに気が付いたから深く考えるのをやめた。公式解説がいっぱいあったので、なんかその辺に良い感じのすげー解法がある可能性も無きにしも非ず。<br>
+クラスカル法っぽい雰囲気を感じる貪欲法だが、正当性の説明や理解はそんなに難しくなくて、なかなか面白い。<br>
+<a href="index.html">問題一覧へ</a>
+</div>
+</body>
+
+<footer>
+  <small>
+  このWebサイトの文章はCC-BY 4.0ライセンスのもとで公開されています。<br>
+  ただし、数式の表示についてはMathJax(Apache License 2.0)を利用しており、<br>
+  コード部の表示はPrism.js(MIT License)を利用しております。
+  </small>
+</footer>
