@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="ja">
+
+<head>
+ <!-- 基本CSS-->
+  <link rel = "stylesheet" href = "../css/novelcss.css">
+
+  <!-- Prism.js -->
+  <link rel="stylesheet"
+  href="https://cdn.jsdelivr.net/npm/prismjs/themes/prism.css">
+  <script defer
+  src="https://cdn.jsdelivr.net/npm/prismjs/prism.js"></script>
+  <script defer
+  src="https://cdn.jsdelivr.net/npm/prismjs/components/prism-python.min.js"></script>
+
+  <!-- MathJax -->
+  <script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js"></script>
+
+  <meta charset="UTF-8">
+  <title>QLTのサイト</title>
+  <meta name="description" content="なんかまあ、書いてみますか">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+</head>
+
+<header>
+<h1><a href = "../">QLTの勉強ノート</a></h1>
+<nav>
+<ul>
+    Atcoderの解説&nbsp;
+    <a href="../yc/">yukicoderの解説</a> &nbsp;
+    <a href="../others/">その他のお勉強</a> &nbsp;
+</ul>
+</nav>
+</header>
+
+<body>
+<div class = "main">
+<h1>ABC270D Stones</h1>
+問題文は<a href="https://atcoder.jp/contests/abc270/tasks/abc270_d">こちら</a>から。<br>
+石を取る個数を最大化する問題。<br>
+<br>
+「\(i\)個の石がある状態で自分のターンが回ってきたとき、自分が除去できる石の最大数」を\(d_i\)とする。求める答えは\(d_N\)である。<br>
+\(i\)個石がある状態から、初手で\(k\)個の石を取ったとする。<br>
+この時、相手も自分が取る石の個数を最大化したいから、相手はこの後\(d_{i - k}\)個の石を取る。つまり、自分は最終的に\(i - k - dp_{i - k}\)個の石を取ることになる。<br>
+よって、初手で\(k\)個の石を取る場合、自分は最終的に\(k + (i - k) - dp_{i - k} = i - dp_{i - k}\)個の石を取ることになる。<br>
+これを各\(k\)について調べ、その中の最大値が\(d_{i}\)になる。<br>
+この方法であれば、\(d_i\)の値を小さい順に定めていけばすべての値を問題なく定義できる。<br>
+各\(i=1,2,...,N\)について、\(K\)個の選択肢をすべて試すという処理を行うから、時間計算量は\(O(NK)\)程度で済み、充分に高速である。<br>
+実装例は以下の通り。<br>
+<br>
+<pre><code class="language-python">
+N, K = list(map(int,input().split()))
+A = list(map(int,input().split()))
+
+dp = [-1 for _ in range(N + 1)]
+dp[0] = 0
+# 石i+k個で手番が回ってきたときの最大除去数は「今取り除くk個」と「iから(i個のときの最大除去数)」を引いた値の可能性がある
+for i in range(0, N + 1):
+    if dp[i] == -1:
+        continue
+    for k in A:
+        if i + k <= N:
+            dp[i + k] = max(dp[i + k], k + (i - dp[i]))
+
+print(dp[N])
+</code></pre>
+dpみあるな～ということは感じていて、自分のターンと相手のターンに分けてdpするのかなと思っていたが、それだとどうも複雑になりすぎる。<br>
+そのうちに、自分も相手も個数を最大化するなら、「自分のターンである個数の石が回ってきたときの最大除去数」に着目すればよいと気が付き、先に配るdpでの計算を思いついた後、より直観的なもらうdpでの計算を思いついた。<br>
+<a href="index.html">問題一覧へ</a>
+</div>
+</body>
+
+<footer>
+  <small>
+  このWebサイトの文章はCC-BY 4.0ライセンスのもとで公開されています。<br>
+  ただし、数式の表示についてはMathJax(Apache License 2.0)を利用しており、<br>
+  コード部の表示はPrism.js(MIT License)を利用しております。
+  </small>
+</footer>
