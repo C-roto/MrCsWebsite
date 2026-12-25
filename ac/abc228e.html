@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="ja">
+
+<head>
+ <!-- 基本CSS-->
+  <link rel = "stylesheet" href = "../css/novelcss.css">
+
+  <!-- Prism.js -->
+  <link rel="stylesheet"
+  href="https://cdn.jsdelivr.net/npm/prismjs/themes/prism.css">
+  <script defer
+  src="https://cdn.jsdelivr.net/npm/prismjs/prism.js"></script>
+  <script defer
+  src="https://cdn.jsdelivr.net/npm/prismjs/components/prism-python.min.js"></script>
+
+  <!-- MathJax -->
+  <script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js"></script>
+
+  <meta charset="UTF-8">
+  <title>QLTのサイト</title>
+  <meta name="description" content="なんかまあ、書いてみますか">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+</head>
+
+<header>
+<h1><a href = "../">QLTの勉強ノート</a></h1>
+<nav>
+<ul>
+    Atcoderの解説&nbsp;
+    <a href="../yc/">yukicoderの解説</a> &nbsp;
+    <a href="../others/">その他のお勉強</a> &nbsp;
+</ul>
+</nav>
+</header>
+
+<body>
+<div class = "main">
+<h1>ABC228E Integer Sequence Fair</h1>
+問題文は<a href="https://atcoder.jp/contests/abc228/tasks/abc228_e">こちら</a>から。<br>
+整数列たちに評価をつける問題（どういう状況？）。<br>
+<br>
+1以上\(K\)以下の正整数からなる長さ\(N\)の数列は、各項の選び方から\(K^N\)個ある。<br>
+この\(K^N\)個の各数列に対して、1以上\(M\)以下の正整数を割り当てるので、その割り当て方の総数は\(M^{K^N}\)通りになる。<br>
+よって\(M^{K^N}\)を998244353で割った余りを出力すればよい。<br>
+これは\(K^N\)を998244352で割った余りが分かれば、その余りを\(r\)とすると、フェルマーの小定理より求める値は\(M^r\)を998244353で割った値になる。<br>
+<br>
+よくあるダブリングを利用した方法で実装すれば大体問題ないが、この問題の制約下だと入力に998244353が現れることがあり得る。<br>
+その場合、適当に計算すると0乗の結果が1と出力されてバグりうるので注意。<br>
+ちゃんとmodで割れるときは0を出力するように先回りしておく必要がある。<br>
+時間計算量は\(O(\log_{max(N, K, M)})\)程度で済むだろう。<br>
+実装例は以下の通り。<br>
+<pre><code class="language-python">
+def modpow(k, n, p):
+    if k % p == 0:
+        return 0
+    res = 1
+    d = k
+    while n != 0:
+        if n & 1 == 1:
+            res *= d
+        d = d ** 2
+        res %= p
+        d %= p
+        n = n >> 1
+    res %= p
+    return res
+
+N, K, M = list(map(int,input().split()))
+mod = 998244353
+
+print(modpow(M, modpow(K, N, mod - 1), mod))
+</code></pre>
+「1 998244352 998244353」で撃墜されたとき、そりゃそうだと思うと同時に自分は一体何をやってるんだと思ってしまった。<br>
+理屈は理解しているけれど、毎回modの値の方が遥かに大きいケースを扱っていたからあまり意識していなかっただけで、原則は理解に基づいた確認を毎回挟まないといけないと思った。<br>
+反省。<br>
+<a href="index.html">問題一覧へ</a>
+</div>
+</body>
+
+<footer>
+  <small>
+  このWebサイトの文章はCC-BY 4.0ライセンスのもとで公開されています。<br>
+  ただし、数式の表示についてはMathJax(Apache License 2.0)を利用しており、<br>
+  コード部の表示はPrism.js(MIT License)を利用しております。
+  </small>
+</footer>
