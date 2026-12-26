@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="ja">
+
+<!DOCTYPE html>
+<html lang="ja">
+
+<head>
+ <!-- 基本CSS-->
+  <link rel = "stylesheet" href = "../css/novelcss.css">
+
+  <!-- Prism.js -->
+  <link rel="stylesheet"
+  href="https://cdn.jsdelivr.net/npm/prismjs/themes/prism.css">
+  <script defer
+  src="https://cdn.jsdelivr.net/npm/prismjs/prism.js"></script>
+  <script defer
+  src="https://cdn.jsdelivr.net/npm/prismjs/components/prism-python.min.js"></script>
+
+  <!-- MathJax -->
+  <script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js"></script>
+
+  <meta charset="UTF-8">
+  <title>QLTのサイト</title>
+  <meta name="description" content="なんかまあ、書いてみますか">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+</head>
+
+<header>
+  <h1><a href = "../">QLTの勉強ノート</a></h1>
+  <nav>
+    <ul>
+      Atcoderの解説&nbsp;
+      <a href="../yc/">yukicoderの解説</a> &nbsp;
+      <a href="../others/">その他のお勉強</a> &nbsp;
+    </ul>
+  </nav>
+</header>
+
+<body>
+<div class = "main">
+<h1>ABC445E Many LCMs</h1>
+問題文は<a href="https://atcoder.jp/contests/abc445/tasks/abc445_e">こちら</a>から。<br>
+与えられた整数列から1つの数を除いた残りの最大公約数を求める問題。<br>
+<br>
+端的に言えば、数列の要素を素因数分解して、全体の最大公約数を求めておく。<br>
+そして、各数を見ていく。その数が持つある素因数\(p\)の個数\(v\)が、他のどの数の持つ\(p\)の個数よりも多い場合、その数を除く数の中で\(p\)の個数が最大になるものの\(p\)の個数を\(u\)とすると、全体の最大公約数を\(p^v\)で割って\(p^u\)をかければよい。<br>
+\(L\)を最初全体の最大公約数として、その数のすべての素因数を見て\(L\)の値を上述の通り変化させ、最終的にできた\(L\)の値が、その数に関する答えになる。<br>
+<br>
+基本的な方針はこれだが、実装に工夫が幾つかいる。<br>
+まず、実際に大きな数を扱うと大変であるし、割る操作を愚直に実装するのは大変なので、modを取ったり、フェルマーの小定理などでmod998244353の乗法逆元を求めるな度する必要がある。<br>
+また、\(N\)個の数を頑張って素因数分解するのは大変なので、前計算を頑張っておく必要がある。<br>
+各整数の最小素因数(ここではspfとする)はエラトステネスのふるいの要領で楽に調べておくことができる。これを使えば、任意の整数の素因数分解がかなり楽になる。<br>
+具体的なやり方を確認する。数\(N\)を素因数分解したいとする。<br>
+まず\(N\)のspfで割れるだけ\(N\)を割り、spfと割れた回数を記録する。\(N\)が1になったらそこで終わり、そうでないなら新たな\(N\)のspf(割れるだけ割ったのだからここまでのspfとは必ず異なる)で割れるだけ割って、spfと回数を記録する。<br>
+これを繰り返す。<br>
+\(10^7\)以下の正の整数が持つ素因数の個数は、\(2^23 < 10^7 < 2^24\)から、多くとも23個以下であるから、この計算は必ず23回割り算を行えば終了する。毎回\(O(\sqrt{A_i})\)回の時間を掛けるのはかなり大変だが、これならまあ、現実的に終わる範囲だろう。<br>
+spfは先ほどの通りエラトステネスのふるいで調べることができ、この方法なら\(O(N\log_{}{\log_{}{N}})\)程度の時間計算量で済む。<br>
+<br>
+全体の時間計算量は、上記のエラトステネスのふるいに加え、\(N\)個の数の素因数分解、\(T\)回の最小公倍数の計算、\(N\)個の数について素因数チェックと乗算などがネックになる。<br>
+素因数分解は、先ほどの割り算回数を\(a(x)\)回と書くなら、\(O(Na(max(A_i)))\)時間と考えて良い。<br>
+最小公倍数の計算や各数に対する素因数チェックは\(O(N\log_{max(mod)})\)程度と考えられる。<br>
+どこがネックになるかは状況によるが、どれがネックでもそれほど多くの時間はかからないはず。<br>
+実装例は以下の通り。<br>
+<pre><code class="language-python">
+def find_spf(n):
+    spf = [ -1 for _ in range(n + 1)]
+    for i in range(2, n + 1):
+        if spf[i] == -1:
+            spf[i] = i
+            for j in range(2 * i, n + 1, i):
+                if spf[j] == -1:
+                    spf[j] = i
+    return spf
+
+def prime_factorize(x):
+    res = dict()
+    while x != 1:
+        p = spf[x]
+        if p not in res:
+            res[p] = 0
+        while x % p == 0:
+            x //= p
+            res[p] += 1
+    return res
+
+def powmod(k, n, p):
+    if k % p == 0:
+        return 0
+    if n == 0:
+        return 1
+    res = 1
+    d = k
+    while n != 0:
+        if n & 1 == 1:
+            res *= d
+        d = d ** 2
+        d %= p
+        res %= p
+        n = n >> 1
+    res %= p
+    return res
+
+T = int(input())
+spf = find_spf(10 ** 7)
+mod = 998244353
+
+for t in range(T):
+    N = int(input())
+    A = list(map(int,input().split()))
+    D = [ prime_factorize(A[i]) for i in range(N)]
+
+    M = dict()
+    M_2 = dict()
+
+    for i in range(N):
+        for k, v in D[i].items():
+            if k not in M:
+                M[k] = v
+            else:
+                if M[k] <= v:
+                    M_2[k] = M[k]
+                    M[k] = v
+                elif k not in M_2:
+                    M_2[k] = v
+                elif M_2[k] <= v:
+                    M_2[k] = v
+    LCM = 1
+    for k, v in M.items():
+        LCM *= powmod(k, v, mod)
+        LCM %= mod
+
+    L = []
+    for i in range(N):
+        res = LCM
+        for k, v in D[i].items():
+            if M[k] == v:
+                res *= powmod(powmod(k, v, mod), mod - 2, mod)
+                res %= mod
+                if k in M_2:
+                    res *= powmod(k, M_2[k], mod)
+                    res %= mod
+        L.append(res)
+    for i in range(N):
+        print(L[i], end = " ")
+    print()
+</code></pre>
+この問題はエラトステネスのふるいを用いる、というヒントがあったので解けた。<br>
+素因数分解があまりにもネックになりすぎるのだが、前にspfを用いた根基分解をまったく別の文脈で利用したことがあり、これを応用すれば少し重いが許容範囲の前計算で充分に素因数分解ができることに気が付いた。<br>
+これは単に素因数分解を1回だけやるアルゴリズムを丸暗記しているだけでは解くのが難しい問題だったように思う。どうして素因数分解には\(O(\sqrt{N})\)時間かかるとよく言われるのか、見ようによっては全体的にもっと早くなるような方法はないのか、と考えることで活路が見いだせる。<br>
+あるいはなんにせよ前計算は大事っていう話かもしれない。前計算って大体大事だよね。<br>
+<br>
+<a href="index.html">問題一覧へ</a>
+</div>
+</body>
+
+<footer>
+  <small>
+  このWebサイトの文章はCC-BY 4.0ライセンスのもとで公開されています。<br>
+  ただし、数式の表示についてはMathJax(Apache License 2.0)を利用しており、<br>
+  コード部の表示はPrism.js(MIT License)を利用しております。
+  </small>
+</footer>
