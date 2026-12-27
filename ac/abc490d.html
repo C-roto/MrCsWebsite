@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="ja">
+
+<head>
+ <!-- 基本CSS-->
+  <link rel = "stylesheet" href = "../css/novelcss.css">
+
+  <!-- Prism.js -->
+  <link rel="stylesheet"
+  href="https://cdn.jsdelivr.net/npm/prismjs/themes/prism.css">
+  <script defer
+  src="https://cdn.jsdelivr.net/npm/prismjs/prism.js"></script>
+  <script defer
+  src="https://cdn.jsdelivr.net/npm/prismjs/components/prism-python.min.js"></script>
+
+  <!-- MathJax -->
+  <script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js"></script>
+
+  <meta charset="UTF-8">
+  <title>QLTのサイト</title>
+  <meta name="description" content="なんかまあ、書いてみますか">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+</head>
+
+<header>
+<h1><a href = "../">QLTの勉強ノート</a></h1>
+<nav>
+<ul>
+    Atcoderの解説&nbsp;
+    <a href="../yc/">yukicoderの解説</a> &nbsp;
+    <a href="../others/">その他のお勉強</a> &nbsp;
+</ul>
+</nav>
+</header>
+
+<body>
+<div class = "main">
+<h1>ABC490D Colored Passage Seals</h1>
+問題文は<a href="https://atcoder.jp/contests/abc490/tasks/abc490_d">こちら</a>から。<br>手持ちのお金で最奥まで行けるかチェックする問題。<br>
+<br>
+各道に割り振られているは8つしかなく、各色について通れるか通れないかは他の色の選び方とは独立に決めることができるから、通れる色の組み合わせとしてあり得るものは最大\(2^8\)通りしかない。<br>
+頂点数も辺数も充分小さいので、\(2^8\)通りの組み合わせすべてについて、通れる辺のみを追加してグラフを生成し、そのグラフ上でbfsなどを行い最短経路を求める、ということをやっても充分にいける。<br>
+勿論、その通れる道の色の選び方が\(Y\)円以下で実現できるかをチェックする必要があり、実現できない時は辺が1つもない\(N\)頂点のグラフ上でbfsを行えばよい。<br>
+グラフの生成、探索込みで時間計算量は\(O(2^c(N+M))\)程度(cは色の種類数)程度で抑えることができ、勿論充分に高速である。<br>
+実装例は以下の通り。<br>
+<pre><code class="language-python">
+import collections
+
+def graph_generate(x):
+    money = 0
+    for i in range(8):
+        if (x >> i) & 1 == 1:
+            money += P[i]
+    res = [ list() for _ in range(N)]
+    if money > Y:
+        return res
+    for u, v, c in Edges:
+        if (x >> c) & 1 == 1:
+            res[u].append(v)
+            res[v].append(u)
+    return res
+
+def bfs(g):
+    dist = [ -1 for _ in range(N)]
+    que = collections.deque([0])
+    dist[0] = 0
+    while que:
+        p = que.popleft()
+        for q in g[p]:
+            if dist[q] == -1:
+                dist[q] = dist[p] + 1
+                que.append(q)
+    return dist[-1]
+
+N, M, Y = list(map(int,input().split()))
+P = list(map(int,input().split()))
+Edges = []
+
+for i in range(M):
+    u, v, c = list(map(int,input().split()))
+    Edges.append((u - 1, v - 1, c - 1))
+
+answer = -1
+for i in range(2 ** 8):
+    d = bfs(graph_generate(i))
+    if d > -1:
+        if answer == -1:
+            answer = d
+        else:
+            answer = min(answer, d)
+
+print(answer)
+</code></pre>
+「まず愚直な全探索を考え、そこからどこにズルができるか考える」という原則に沿って考えているので、この問題はそれほど大変ではなかった。色の数が充分に少ないから全探索できそうだと思えたら、他に難しいところは特にないんじゃないだろうか。<br>
+<a href="index.html">問題一覧へ</a>
+</div>
+</body>
+
+<footer>
+  <small>
+  このWebサイトの文章はCC-BY 4.0ライセンスのもとで公開されています。<br>
+  ただし、数式の表示についてはMathJax(Apache License 2.0)を利用しており、<br>
+  コード部の表示はPrism.js(MIT License)を利用しております。
+  </small>
+</footer>
