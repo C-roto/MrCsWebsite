@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="ja">
+
+<!DOCTYPE html>
+<html lang="ja">
+
+<head>
+ <!-- 基本CSS-->
+  <link rel = "stylesheet" href = "../css/novelcss.css">
+
+  <!-- Prism.js -->
+  <link rel="stylesheet"
+  href="https://cdn.jsdelivr.net/npm/prismjs/themes/prism.css">
+  <script defer
+  src="https://cdn.jsdelivr.net/npm/prismjs/prism.js"></script>
+  <script defer
+  src="https://cdn.jsdelivr.net/npm/prismjs/components/prism-python.min.js"></script>
+
+  <!-- MathJax -->
+  <script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js"></script>
+
+  <meta charset="UTF-8">
+  <title>QLTのサイト</title>
+  <meta name="description" content="なんかまあ、書いてみますか">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+</head>
+
+<header>
+  <h1><a href = "../">QLTの勉強ノート</a></h1>
+  <nav>
+    <ul>
+      Atcoderの解説&nbsp;
+      <a href="../yc/">yukicoderの解説</a> &nbsp;
+      <a href="../others/">その他のお勉強</a> &nbsp;
+    </ul>
+  </nav>
+</header>
+
+<body>
+<div class = "main">
+<h1>ABC361E Tree and Hamilton Path 2</h1>
+問題文は<a href="https://atcoder.jp/contests/abc361/tasks/abc361_e">こちら</a>から。<br>
+すべての頂点を移動する最短経路を探す問題。<br>
+<br>
+まず、問題の条件に当てはまるように移動した場合、すべての辺は1回または2回しか通らないようにすることが可能である（与えられたグラフは木であり、1辺でも除くと連結でなくなることを使えば、1回も通らなくて良い辺はないし、3回以上通る辺がある場合は余分に通っていることが証明できる）。<br>
+この時、全体の道としては「1回だけ通る辺」の端点を為す頂点から木が生えていて、その各頂点から生えている木のすべての辺は「2回だけ通る辺」である。<br>
+よって、全体のコストをなるべく減らそうとするなら、この1回だけ通る辺の長さをなるべく長くする必要がある。これは木の中でなるべく距離の離れた2点を選んで、その間をつなぐ唯一の単純パスを1回だけ通る辺とするのが最良だ。<br>
+つまり、この問題は木の直径を求める問題に帰着でき、木内の任意の2点間の単純パスは一意に定まることから、ダイクストラ法などで最短距離を常に管理しておく必要もなく、単純なbfs求めることができる。<br>
+木の直径は適当な頂点から最も距離の遠い点を選び、そこから改めて距離が最も遠い点を求めることによって求まるので、bfsを2回やれば所望の距離を出すことができる。<br>
+後は求めた距離\(d\)と、辺の距離の総和\(D\)に対し、\(2(D - d) + d\)を求めてやると、これが答えになる（距離\(d\)だけ1回通り、それ以外の辺は2回通るから）。<br>
+時間計算量は\(O(N + M)\)程度で済み、これは充分にこの制約下なら高速だろう。<br>
+実装例は以下の通り。<br>
+<pre><code class="language-python">
+import collections
+
+def bfs(u):
+    dist = [ -1 for _ in range(N)]
+    dist[u] = 0
+    que = collections.deque([u])
+    while que:
+        v = que.popleft()
+        for q, c in G[v]:
+            if dist[q] == -1:
+                dist[q] = dist[v] + c
+                que.append(q)
+    return dist
+
+N = int(input())
+
+path_sum = 0
+G = [ list() for _ in range(N)]
+for _ in range(N - 1):
+    a, b, c = list(map(int,input().split()))
+    a -= 1
+    b -= 1
+    G[a].append((b, c))
+    G[b].append((a, c))
+    path_sum += c
+
+dist_from_orig = bfs(0)
+fatherest_vertex = -1
+fatherest_dist = 0
+for i in range(N):
+    if fatherest_dist < dist_from_orig[i]:
+        fatherest_dist = dist_from_orig[i]
+        fatherest_vertex = i
+
+dist_from_fatherest = bfs(fatherest_vertex)
+fatherest_dist = 0
+for i in range(N):
+    if fatherest_dist < dist_from_fatherest[i]:
+        fatherest_dist = dist_from_fatherest[i]
+
+print(2 * (path_sum - fatherest_dist) + fatherest_dist)
+</code></pre>
+重み付きグラフにおいても直径って普通に出せるよね～って事実を思い出した。<br>
+それほど難しい問題ではないと思うが、面白い問題な気もする。<br>
+<br>
+<a href="index.html">問題一覧へ</a>
+</div>
+</body>
+
+<footer>
+  <small>
+  このWebサイトの文章はCC-BY 4.0ライセンスのもとで公開されています。<br>
+  ただし、数式の表示についてはMathJax(Apache License 2.0)を利用しており、<br>
+  コード部の表示はPrism.js(MIT License)を利用しております。
+  </small>
+</footer>
