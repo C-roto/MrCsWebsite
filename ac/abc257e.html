@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="ja">
+
+<head>
+ <!-- 基本CSS-->
+  <link rel = "stylesheet" href = "../css/novelcss.css">
+
+  <!-- Prism.js -->
+  <link rel="stylesheet"
+  href="https://cdn.jsdelivr.net/npm/prismjs/themes/prism.css">
+  <script defer
+  src="https://cdn.jsdelivr.net/npm/prismjs/prism.js"></script>
+  <script defer
+  src="https://cdn.jsdelivr.net/npm/prismjs/components/prism-python.min.js"></script>
+
+  <!-- MathJax -->
+  <script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js"></script>
+
+  <meta charset="UTF-8">
+  <title>QLTのサイト</title>
+  <meta name="description" content="なんかまあ、書いてみますか">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+</head>
+
+<header>
+<h1><a href = "../">QLTの勉強ノート</a></h1>
+<nav>
+<ul>
+    Atcoderの解説&nbsp;
+    <a href="../yc/">yukicoderの解説</a> &nbsp;
+    <a href="../others/">その他のお勉強</a> &nbsp;
+</ul>
+</nav>
+</header>
+
+<body>
+<div class = "main">
+<h1>ABC257E Addition and Multiplication 2</h1>
+問題文は<a href="https://atcoder.jp/contests/abc257/tasks/abc257_e">こちら</a>から。<br>
+足し算と掛け算を繰り返して、指定コスト内で最大の数を作る問題。<br>
+<br>
+9つの数のうちコストが最小であるような数であって、その値が最大であるようなものを\(X\)とする。<br>
+\(X\)を可能な限り並べた後、残ったコストで\(X\)より大きい数を作れる（つまり、\(X < Y\)かつ\(C_{Y} - C_{X} \leqq (残ったコスト)\)である\(Y\)が存在する）なら、最上位桁の\(X\)から順に変更後の数（先の\(Y\)の中で最大のもの）へと変えていく。<br>
+これを可能な限り繰り返してできた数が求める数である。<br>
+<br>
+どうしてこれで良いのか、直観的ではあるが説明を考えてみる。<br>
+まず、最終的に最も大きな値を作ろうと思った場合、桁数を増やした方が明らかに良い。そして桁数だけを増やそうとする場合、なるべく少ないコストで使える数を可能な限り繋げていくのが良い。<br>
+そうして桁数を増やし終えた後で、なるべく大きな数を作ろうとするなら、上位の数から順になるべく大きくしていくのが良い。下位の桁をちまちま大きくしたものより、上位の桁が大きい方が数として大きい。<br>
+<br>
+最悪で\(N\)回、数\(X\)を配列にpushしていく操作が必要なので、最悪の時間計算量は\(O(N)\)程度になり、充分高速である。<br>
+実装例は以下の通り。<br>
+<pre><code class="language-python">
+N = int(input())
+C = list(map(int,input().split()))
+
+S = []
+m = 0
+c_m = 10 ** 7
+for i in range(9):
+    if c_m >= C[i]:
+        m = i + 1
+        c_m = C[i]
+
+while N >= c_m:
+    S.append(m)
+    N -= c_m
+
+for i in range(len(S)):
+    if N <= 0:
+        break
+    for j in range(8, m - 1, -1):
+        if C[j] - c_m <= N:
+            N -= C[j] - c_m
+            S[i] = j + 1
+            break
+    else:
+        break
+
+print("".join(map(str,S)))
+</code></pre>
+発想はすぐ思いついたが、不等号の向きを最初ずっと逆に書いていてバグりまくった。<br>
+与えられた入力例は両方とも不等号が逆でも動作してしまうようなケースだったので、どこにバグがあるのか全く分からなかった。テストケースを生成して自分で確かめてみよう。<br>
+<a href="index.html">問題一覧へ</a>
+</div>
+</body>
+
+<footer>
+  <small>
+  このWebサイトの文章はCC-BY 4.0ライセンスのもとで公開されています。<br>
+  ただし、数式の表示についてはMathJax(Apache License 2.0)を利用しており、<br>
+  コード部の表示はPrism.js(MIT License)を利用しております。
+  </small>
+</footer>
