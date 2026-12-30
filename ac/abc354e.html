@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="ja">
+
+<head>
+ <!-- 基本CSS-->
+  <link rel = "stylesheet" href = "../css/novelcss.css">
+
+  <!-- Prism.js -->
+  <link rel="stylesheet"
+  href="https://cdn.jsdelivr.net/npm/prismjs/themes/prism.css">
+  <script defer
+  src="https://cdn.jsdelivr.net/npm/prismjs/prism.js"></script>
+  <script defer
+  src="https://cdn.jsdelivr.net/npm/prismjs/components/prism-python.min.js"></script>
+
+  <!-- MathJax -->
+  <script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js"></script>
+
+  <meta charset="UTF-8">
+  <title>QLTのサイト</title>
+  <meta name="description" content="なんかまあ、書いてみますか">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+</head>
+
+<header>
+<h1><a href = "../">QLTの勉強ノート</a></h1>
+<nav>
+<ul>
+    Atcoderの解説&nbsp;
+    <a href="../yc/">yukicoderの解説</a> &nbsp;
+    <a href="../others/">その他のお勉強</a> &nbsp;
+</ul>
+</nav>
+</header>
+
+<body>
+<div class = "main">
+<h1>ABC354E Remove Pairs</h1>
+問題文は<a href="https://atcoder.jp/contests/abc354/tasks/abc354_e">こちら</a>から。<br>
+表裏両面ある神経衰弱をするゲーム。<br>
+<br>
+本来の問題ではカードは1-indexedだが、以下では説明の都合上0-indexedであるものとして扱う（つまりカード1と呼ばれていたものはカード0である）。カードに書かれている数字は変わらない。<br>
+<br>
+ゲームの状態遷移を表すグラフを書いて、スタートの状態から木全体を探索して結果を見ればよい。<br>
+具体的にはこんな風にする。<br>
+\(2^N\)頂点0辺のグラフを用意し、グラフを\(0\)から\(2^N-1\)の番号でラベル付けする。<br>
+この\(2^N\)の状態と、ゲーム途中の盤面の状態（何番目のカードが既にとられているか）としてあり得る状態\(2^N\)通りを次のように対応させる。<br>
+・既にとられたカードが\(c_1,c_2,...,c_m\)であるような盤面と、頂点\(2^{c_1} + 2^{c_2} + ... + 2^{c_m}\)、つまり2進法で見たときに\(c_1,c_2,...,c_m\)番目のビットが立っている番号の頂点<br>
+こうすることで、ゲームの盤面と頂点が1対1に対応する。<br>
+次に、\(N(N-1)\)通りのカード同士のペアを全て調べ、取ることができるカードの組み合わせをすべてメモしておく（メモしたカードの組全体の集合を可能なペアと呼ぶことにする）。<br>
+後は、各盤面に対して、各可能なペアをすべて見る。<br>
+その盤面の中に、今見ているカードの組に登場するカードが両方とも残っているなら、その2枚を除いた盤面に遷移できるので、今の盤面と、その2枚を除いた後の盤面のそれぞれに対応する頂点の間に有向辺（前者から後者への）を繋ぐ。<br>
+既に組のうち少なくとも1枚のカードがとられている場合は、特に何もしない。<br>
+こうして完成したグラフ上で、以下のような関数\(g(u,t)\)を考える(お気持ち定義なので厳密性は気にしないでくれ……)。<br>
+・頂点\(u\)から遷移できる頂点がないとき、\(g(u,t) = (t+1を2で割った余り)\)<br>
+・頂点\(u\)から遷移できる頂点があるとき、頂点\(u\)から遷移できる頂点\(v\)であって\(g(v, (t+1を2で割った余り)) = t\)となるものがあるなら、\(g(u,t) = t\)<br>
+・以上のどちらでもない時、\(g(u,t) = (t+1を2で割った余り)\)<br>
+これは再帰的にグラフを辿れば、可能な頂点番号\(u\)と\(t \in {0,1}\)に対してすべての値が定まる（各頂点について、各ターンプレイヤがそこに着いたとき、最終的な勝者を出力する関数だと思って欲しい）。<br>
+\(g(0,0) = 0\)ならば高橋君の勝ちで、\(g(0,0) = 1\)ならば青木さんの勝ちである。<br>
+<br>
+再帰に掛かる時間だが、メモ化すれば同じ辺は2回通らなくて良くなるから、再帰に掛かる時間は最大で辺の本数と同じだけと見なせ、およそ\(O(2^NN^2)\)程度である。<br>
+すごい値に見えるが、この制約下なら問題ない。<br>
+実装例は以下の通り。<br>
+<pre><code class="language-python">
+import sys
+sys.setrecursionlimit(10 ** 9)
+
+def game(u, t):
+    if memo[u][t] != -1:
+        return memo[u][t]
+
+    for v in G[u]:
+        if game(v, (t + 1) % 2) == t:
+            memo[u][t] = t
+            return t
+    memo[u][t] = (t + 1) % 2
+    return (t + 1) % 2
+
+N = int(input())
+Cards = []
+for _ in range(N):
+    a, b = list(map(int,input().split()))
+    Cards.append((a, b))
+
+pairs = set()
+for i in range(N):
+    for j in range(i + 1, N):
+        if Cards[i][0] == Cards[j][0]:
+            pairs.add((i, j))
+
+        if Cards[i][1] == Cards[j][1]:
+            pairs.add((i, j))
+
+G = [ list() for _ in range(2 ** N)]
+for i in range(2 ** N):
+    for p, q in pairs:
+        if (i >> p) & 1 == 0 and (i >> q) & 1 == 0:
+            j = (i | (1 << p)) | (1 << q)
+            G[i].append(j)
+
+memo = [ [-1, -1] for _ in range(2 ** N)]
+
+if game(0, 0) == 0:
+    print("Takahashi")
+else:
+    print("Aoki")
+</code></pre>
+最初、盤面の状態を見て取り除けるペアがあれば取り除く、というのを可能な限り行って、すべての場合の勝敗を見るということをやろうとしたが、これをやると各盤面に毎回全ペアの走査が入って\(O(N^N)\)回程度かかってしまうことになる。<br>
+どうやったらこれを減らせるか考え、18という数字をにらんでいたらヘルドカープのアルゴリズムがぼんやりと思い出され、「いやいや、これはTSPじゃないぞ」と思っていたら同じ計算量でゲーム木が作れることに気が付いてこうなった。<br>
+意味が分からない思考回路だが、まあ、そうやって気づいてしまったもんは仕方がない。<br>
+<a href="index.html">問題一覧へ</a>
+</div>
+</body>
+
+<footer>
+  <small>
+  このWebサイトの文章はCC-BY 4.0ライセンスのもとで公開されています。<br>
+  ただし、数式の表示についてはMathJax(Apache License 2.0)を利用しており、<br>
+  コード部の表示はPrism.js(MIT License)を利用しております。
+  </small>
+</footer>
