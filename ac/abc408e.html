@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="ja">
+
+<!DOCTYPE html>
+<html lang="ja">
+
+<head>
+ <!-- 基本CSS-->
+  <link rel = "stylesheet" href = "../css/novelcss.css">
+
+  <!-- Prism.js -->
+  <link rel="stylesheet"
+  href="https://cdn.jsdelivr.net/npm/prismjs/themes/prism.css">
+  <script defer
+  src="https://cdn.jsdelivr.net/npm/prismjs/prism.js"></script>
+  <script defer
+  src="https://cdn.jsdelivr.net/npm/prismjs/components/prism-python.min.js"></script>
+
+  <!-- MathJax -->
+  <script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js"></script>
+
+  <meta charset="UTF-8">
+  <title>QLTのサイト</title>
+  <meta name="description" content="なんかまあ、書いてみますか">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+</head>
+
+<header>
+  <h1><a href = "../">QLTの勉強ノート</a></h1>
+  <nav>
+    <ul>
+      Atcoderの解説&nbsp;
+      <a href="../yc/">yukicoderの解説</a> &nbsp;
+      <a href="../others/">その他のお勉強</a> &nbsp;
+    </ul>
+  </nav>
+</header>
+
+<body>
+<div class = "main">
+<h1>ABC408E Minimum OR Path</h1>
+問題文は<a href="https://atcoder.jp/contests/abc408/tasks/abc408_e">こちら</a>から。<br>
+与えられた重み付きグラフで「最小OR路」を求める問題。<br>
+<br>
+「あるビットが最終的な解答に寄与するか否か」を考える。<br>
+\(i=30,29,...,1\)に対し、以下の操作を行う。<br>
+・「最終的な解答における\(\i\)ビット目より上の桁であって、0になることが確定している桁がいずれも立っていない」かつ「\(i\)ビット目が0である」という条件をともに満たす重みをもつ辺全体の集合を\(S\)とする。<br>
+\(S\)の辺のみで頂点1から頂点Nまで移動できるならば、最終的な解答における\(i\)ビット目は0である。そうでないならば最終的な解答における\(i\)ビット目は1である。<br>
+このようにして最終的な解答の\(i\)ビット目をすべて確定させると答えになる。<br>
+<br>
+これでうまくいく理由を直観的に見ていく。<br>
+なるべく上位にあるビットは使わない方が、最終的な経路上のORの値は小さくなる。<br>
+よって、\(i\)が大きい順に「\(i\)ビット目が立っている辺を使わずに経路を作れるか？」を検討することで、「どうしてもその桁が立っていないと経路が作れない」という辺だけをピックアップできているわけである。<br>
+<br>
+経路があるかないかは連結かどうかで判断できるので、Union-Findを使えばよい。<br>
+重みの2進法における桁数の最大値を\(P\)、逆アッカーマン関数を\(\alpha(x)\)とすると、時間計算量は\(O(P(N+M)\alpha(N))\)程度で抑えることができ、充分に高速である。<br>
+実装例は以下の通り。<br>
+<pre><code class="language-python">
+class DisjointSetUnion:
+    def __init__(self, N: int):
+        self.number = N
+        self.parent = [ -1 for _ in range(N)]
+        self.size = [ 1 for _ in range(N)]
+
+    def find(self, v : int):
+        compress = []
+        while self.parent[v] != -1:
+            compress.append(v)
+            v = self.parent[v]
+        for c in compress:
+            self.parent[c] = v
+        return v
+
+    def union(self, u: int, v: int):
+        ru = self.find(u)
+        rv = self.find(v)
+        if ru != rv:
+            if self.size[ru] < self.size[rv]:
+                ru, rv = rv, ru
+            self.parent[rv] = ru
+            self.size[ru] += self.size[rv]
+
+    def same(self, u: int, v: int):
+        return self.find(u) == self.find(v)
+
+def hit_bit(x, y):
+    return (x >> y) & 1 == 1
+
+N, M = list(map(int,input().split()))
+Edges = []
+G = [ set() for _ in range(N)]
+
+for i in range(M):
+    u, v, c = list(map(int,input().split()))
+    u -= 1
+    v -= 1
+    Edges.append((u, v, c))
+Edges.sort(key = lambda x: x[1])
+
+unneeded_bit = list()
+answer = 0
+for i in range(30, -1, -1):
+    uf = DisjointSetUnion(N)
+    for u, v, c in Edges:
+        if not hit_bit(c, i):
+            for e in unneeded_bit:
+                if hit_bit(c, e):
+                    break
+            else:
+                uf.union(u, v)
+
+    if uf.same(0, N - 1):
+        unneeded_bit.append(i)
+    else:
+        answer |= 1 << i
+
+print(answer)
+</code></pre>
+ORだと、例えば小さい順に貪欲するとかが正しいとは限らないので苦労した。<br>
+発想の最初は「必要な最大桁ってunion-findで求められるじゃん」だった。そこから最大桁を特定して、大きい順に各桁が必要か見ればいいと思った。<br>
+ただ、重み0の時がめっちゃバグりまくり、なんで上手くいかないのだろうと首をかしげていた。<br>
+最終的に、最大桁を特定しなくても、上限限界の30桁目から下がっていけば同じ感じで出来ると分かって、実装がちょっと楽になった。<br>
+最初からこっちでやりゃあ良かったんだな……。<br>
+<br>
+実は2026年最後の記事になるだろう。今年、短かったナァ。<br>
+<br>
+<a href="index.html">問題一覧へ</a>
+</div>
+</body>
+
+<footer>
+  <small>
+  このWebサイトの文章はCC-BY 4.0ライセンスのもとで公開されています。<br>
+  ただし、数式の表示についてはMathJax(Apache License 2.0)を利用しており、<br>
+  コード部の表示はPrism.js(MIT License)を利用しております。
+  </small>
+</footer>
