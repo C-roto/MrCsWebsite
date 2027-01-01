@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="ja">
+
+<!DOCTYPE html>
+<html lang="ja">
+
+<head>
+ <!-- 基本CSS-->
+  <link rel = "stylesheet" href = "../css/novelcss.css">
+
+  <!-- Prism.js -->
+  <link rel="stylesheet"
+  href="https://cdn.jsdelivr.net/npm/prismjs/themes/prism.css">
+  <script defer
+  src="https://cdn.jsdelivr.net/npm/prismjs/prism.js"></script>
+  <script defer
+  src="https://cdn.jsdelivr.net/npm/prismjs/components/prism-python.min.js"></script>
+
+  <!-- MathJax -->
+  <script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js"></script>
+
+  <meta charset="UTF-8">
+  <title>QLTのサイト</title>
+  <meta name="description" content="なんかまあ、書いてみますか">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+</head>
+
+<header>
+  <h1><a href = "../">QLTの勉強ノート</a></h1>
+  <nav>
+    <ul>
+      Atcoderの解説&nbsp;
+      <a href="../yc/">yukicoderの解説</a> &nbsp;
+      <a href="../others/">その他のお勉強</a> &nbsp;
+    </ul>
+  </nav>
+</header>
+
+<body>
+<div class = "main">
+<h1>ABC237E Skiing</h1>
+問題文は<a href="https://atcoder.jp/contests/abc237/tasks/abc237_e">こちら</a>から。<br>
+スキーでいっぱい下るにはどうするか考える問題。<br>
+<br>
+どういう経路をたどったかに関係なく、スタートから上った高さと降りた高ささえ分かれば、実は最終的な楽しさを計算できる。<br>
+直観的には、辿った経路の上下を表すグラフを描いてみて、各接点同士を繋ぐ線分を、奥の方に向かう有向線分と見なし、高校でやったベクトルの平行移動の要領でスタート側に上りの線分を、ゴール側に下りの線分を寄せ集めてみると視覚的にも分かりやすい（この操作でスタートとゴールの標高が変わらないことを確かめる必要がある）。<br>
+「スタートからどれだけ下ったか」については、単純にスタートとゴールの標高差に上った高さを足してあげればわかる。<br>
+つまり、結局「スタートからゴールまでどれだけ上ったか」が分かればよい。<br>
+よって、頂点1から他の各頂点に対し、「その頂点に到達するためにかかる最小の上りの距離の総和」を求めればよく、これは元のグラフの各頂点を繋ぐすべての辺について、高い方から低い方へ移動するコストを0、低い方から高い方へ移動するコストを2頂点間の標高の絶対値として、新たに2つずつ辺を張りなおしたグラフにおいてDjikstra法を使えば良い。<br>
+単純な標高差だけを取ると、直通で登れるとき以外はWAになってしまうので注意。<br>
+<br>
+時間計算量はDijkstra法がネックになって\(O((N+M)\log_{}{N})\)程度だろう。<br>
+実装例は以下の通り。<br>
+<pre><code class="language-python">
+import heapq
+
+def djikstra(u):
+    dist = [ INF for _ in range(N)]
+    dist[u] = 0
+
+    que = []
+    heapq.heapify(que)
+    heapq.heappush(que, [dist[u], u])
+
+    while que:
+        p = heapq.heappop(que)
+        v = p[1]
+        d = p[0]
+
+        if d > dist[v]:
+            continue
+
+        for e in G[v]:
+            if dist[e[0]] > dist[v] + e[1]:
+                dist[e[0]] = dist[v] + e[1]
+                heapq.heappush(que, [dist[e[0]], e[0]])
+    return dist
+
+INF = 10 ** 30
+N, M = list(map(int,input().split()))
+H = list(map(int,input().split()))
+
+G = [ list() for _ in range(N)]
+
+for _ in range(M):
+    u, v = list(map(int,input().split()))
+    u -= 1
+    v -= 1
+    if H[u] <= H[v]:
+        u, v = v, u
+    G[u].append((v, 0))
+    G[v].append((u, H[u] - H[v]))
+
+D = djikstra(0)
+T = [ H[0] - H[i] for i in range(N)]
+
+answer = 0
+for i in range(N):
+    if D[i] == INF:
+        continue
+    answer = max((D[i] + T[i]) - 2 * D[i], answer)
+print(answer)
+</code></pre>
+最初マジで混乱したが、グラフを描いて平行移動を考えることでどこまで登ってどこまで下るかという、ただその部分だけがキーになると気が付いてからは早かった。<br>
+風呂に入りながら、「自分より高い標高に上ったら絶対損するなあ」とかぼんやり考えていると、結局グラフを切って平行移動というのが思いついた感じ。<br>
+<br>
+<a href="index.html">問題一覧へ</a>
+</div>
+</body>
+
+<footer>
+  <small>
+  このWebサイトの文章はCC-BY 4.0ライセンスのもとで公開されています。<br>
+  ただし、数式の表示についてはMathJax(Apache License 2.0)を利用しており、<br>
+  コード部の表示はPrism.js(MIT License)を利用しております。
+  </small>
+</footer>
