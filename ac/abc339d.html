@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="ja">
+
+<head>
+ <!-- 基本CSS-->
+  <link rel = "stylesheet" href = "../css/novelcss.css">
+
+  <!-- Prism.js -->
+  <link rel="stylesheet"
+  href="https://cdn.jsdelivr.net/npm/prismjs/themes/prism.css">
+  <script defer
+  src="https://cdn.jsdelivr.net/npm/prismjs/prism.js"></script>
+  <script defer
+  src="https://cdn.jsdelivr.net/npm/prismjs/components/prism-python.min.js"></script>
+
+  <!-- MathJax -->
+  <script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js"></script>
+
+  <meta charset="UTF-8">
+  <title>QLTのサイト</title>
+  <meta name="description" content="なんかまあ、書いてみますか">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+</head>
+
+<header>
+  <h1><a href = "../">QLTの勉強ノート</a></h1>
+  <nav>
+    <ul>
+      Atcoderの解説&nbsp;
+      <a href="../yc/">yukicoderの解説</a> &nbsp;
+      <a href="../others/">その他のお勉強</a> &nbsp;
+    </ul>
+  </nav>
+</header>
+
+<body>
+<div class = "main">
+<h1>ABC339D Synchronized Players</h1>
+問題文は<a href="https://atcoder.jp/contests/abc339/tasks/abc339_d">こちら</a>から。<br>
+シンクロして動くプレイヤーが初めて重なり合う地点を求める問題。<br>
+<br>
+プレイヤーの位置の組み合わせは最大で\(\frac{N^2(N^2-1)}2} + N^2\)通りしかないわけなので、各組み合わせを頂点、それぞれの組合わせから遷移できる組み合わせについて対応する頂点同士に有向辺を引いたグラフを考え、この上でスタートに対応する頂点からbfsやらdfsを行えばよい。<br>
+グラフを愚直に構築するとTLEやMLEするので、必要なところだけ作りつつ全探索するように工夫する。<br>
+時間計算量はbfsの計算量に倣っておよそ\(O(N^4)\)程度である。Pythonで通そうとすると非常にギリギリかつかつになるので、Codonを使って無理やりゴリ押した(PyPyだと一部ケースでTLEすることになる)。<br>
+実装例は以下の通り。<br>
+<pre><code class="language-python">
+import collections
+
+def move_left(u):
+    if u % N != 0 and S[u - 1] != "#":
+        return u - 1
+    return u
+
+def move_right(u):
+    if u % N != N - 1 and S[u + 1] != "#":
+        return u + 1
+    return u
+
+def move_up(u):
+    if u // N != 0 and S[u - N] != "#":
+        return u - N
+    return u
+
+def move_down(u):
+    if u // N != N - 1 and S[u + N] != "#":
+        return u + N
+    return u
+
+def maketup(u, v):
+    if u > v:
+        u, v = v, u
+    return (u, v)
+
+def dic_que_append(tup, d):
+    if tup not in dist:
+        dist[tup] = d + 1
+        que.append(tup)
+
+N = int(input())
+S = []
+for _ in range(N):
+    S.extend(list(input()))
+
+start = [-1, -1]
+for i in range(N ** 2):
+    if S[i] == 'P':
+        if start[0] == -1:
+            start[0] = i
+        else:
+            start[1] = i
+
+que = collections.deque([(start[0], start[1])])
+dist = dict()
+dist[(start[0], start[1])] = 0
+
+while que:
+    t = que.popleft()
+    v = t[0]
+    u = t[1]
+    if v == u:
+        print(dist[(v, u)])
+        break
+    D = dist[t]
+    dic_que_append(maketup(move_right(v), move_right(u)), D)
+    dic_que_append(maketup(move_left(v), move_left(u)), D)
+    dic_que_append(maketup(move_up(v), move_up(u)), D)
+    dic_que_append(maketup(move_down(v), move_down(u)), D)
+else:
+    print(-1)
+</code></pre>
+一見効率よく解けそうな気もするが、全探索で収まりそうだと判断するのが早かったので、そのまま全探索しまくった。多分そんな効率のいい方法はないんだろう。<br>
+これの出題当時って多分Codonなかったはずよね……。いかに4秒制限でもどうにもならないことがあるのはなかなか怖い。<br>
+<br>
+<a href="index.html">問題一覧へ</a>
+</div>
+</body>
+
+<footer>
+  <small>
+  このWebサイトの文章はCC-BY 4.0ライセンスのもとで公開されています。<br>
+  ただし、数式の表示についてはMathJax(Apache License 2.0)を利用しており、<br>
+  コード部の表示はPrism.js(MIT License)を利用しております。
+  </small>
+</footer>
